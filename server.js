@@ -72,7 +72,7 @@ function isReusableLicense(license = "") {
   return (
     value.includes("publicdomain") ||
     value.includes("creativecommons.org/publicdomain/zero/") ||
-    /creativecommons\.org/licenses/by(-sa)?\/(2\.0|3\.0|4\.0)/.test(value)
+    /creativecommons\.org\/licenses\/by(-sa)?\/(2\.0|3\.0|4\.0)/i.test(value)
   );
 }
 
