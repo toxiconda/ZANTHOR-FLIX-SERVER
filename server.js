@@ -347,6 +347,42 @@ app.get("/api/archive/item/:identifier", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// TMDB : BANDES-ANNONCES FILMS ET SÉRIES
+// ==========================================
+
+app.get("/api/:type/:id/videos", async (req, res) => {
+  try {
+    const { type, id } = req.params;
+
+    if (!["movie", "tv"].includes(type)) {
+      return res.status(400).json({
+        error: "Type de contenu invalide."
+      });
+    }
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        error: "Identifiant invalide."
+      });
+    }
+
+    const data = await tmdb(
+      `/${type}/${id}/videos?language=fr-FR`
+    );
+
+    res.json(data);
+
+  } catch (error) {
+    console.error("Erreur vidéos TMDB:", error);
+
+    res.status(500).json({
+      error: "Impossible de récupérer les bandes-annonces."
+    });
+  }
+});
+
 // ==========================================
 // ERREURS
 // ==========================================
