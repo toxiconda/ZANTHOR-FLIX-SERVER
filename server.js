@@ -1,8 +1,8 @@
 
 /* ==========================================
-   ZANTHOR FLIX ULTRA
+   ZANTHOR FLIX ULTRA 4.0
    TMDB + INTERNET ARCHIVE
-   Node.js + Express + Render
+   NODE.JS + EXPRESS + RENDER
 ========================================== */
 
 import express from "express";
@@ -15,7 +15,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors({ origin: "*" }));
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 
 const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
@@ -28,7 +28,7 @@ async function fetchJSON(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: {
-      "User-Agent": "ZANTHOR-FLIX-ULTRA/1.0",
+      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.0",
       ...(options.headers || {})
     },
     signal: AbortSignal.timeout(20000)
@@ -50,6 +50,14 @@ function getPage(value) {
   return page;
 }
 
+function normalizeTitle(value = "") {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
 // ==========================================
 // TMDB
 // ==========================================
@@ -68,67 +76,7 @@ async function tmdb(endpoint) {
 }
 
 // ==========================================
-// CATALOGUE COMPLET
-// UNE SEULE ROUTE POUR TOUTES LES CATÉGORIES
-// ==========================================
-
-app.get("/api/catalog", async (req, res) => {
-  try {
-    const page = getPage(req.query.page);
-
-    const requests = await Promise.all([
-      // FILMS POPULAIRES
-      tmdb(`/movie/popular?language=fr-FR&page=${page}`),
-
-      // SÉRIES POPULAIRES
-      tmdb(`/tv/popular?language=fr-FR&page=${page}`),
-
-      // ANIMÉS
-      tmdb(`/discover/tv?language=fr-FR&with_genres=16&sort_by=popularity.desc&page=${page}`),
-
-      // ACTION
-      tmdb(`/discover/movie?language=fr-FR&with_genres=28&sort_by=popularity.desc&page=${page}`),
-
-      // COMÉDIE
-      tmdb(`/discover/movie?language=fr-FR&with_genres=35&sort_by=popularity.desc&page=${page}`),
-
-      // HORREUR
-      tmdb(`/discover/movie?language=fr-FR&with_genres=27&sort_by=popularity.desc&page=${page}`)
-    ]);
-
-    const [
-      films,
-      series,
-      animes,
-      action,
-      comedy,
-      horror
-    ] = requests;
-
-    res.json({
-      page,
-      categories: {
-        films: films.results || [],
-        series: series.results || [],
-        animes: animes.results || [],
-        action: action.results || [],
-        comedy: comedy.results || [],
-        horror: horror.results || []
-      }
-    });
-
-  } catch (error) {
-    console.error("Catalog error:", error);
-
-    res.status(500).json({
-      error: "Impossible de charger le catalogue.",
-      details: error.message
-    });
-  }
-});
-
-// ==========================================
-// INTERNET ARCHIVE
+// INTERNET ARCHIVE - LICENCES
 // ==========================================
 
 function isReusableLicense(license = "") {
@@ -136,7 +84,9 @@ function isReusableLicense(license = "") {
 
   return (
     value.includes("publicdomain") ||
-    value.includes("creativecommons.org/publicdomain/zero/") ||
+    value.includes(
+      "creativecommons.org/publicdomain/zero/"
+    ) ||
     /creativecommons\.org\/licenses\/by(-sa)?\/(2\.0|3\.0|4\.0)/i.test(value)
   );
 }
@@ -208,30 +158,133 @@ async function getArchiveItem(identifier) {
 }
 
 // ==========================================
-// ROUTES PRINCIPALES
+// INTERNET ARCHIVE - RECHERCHE
+// ==========================================
+
+async function searchArchive(title, limit = 10) {
+  const safeTitle = String(title)
+    .replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (safeTitle.length < 2) {
+    return [];
+  }
+
+  const searchURL = new URL(
+    `${ARCHIVE_URL}/advancedsearch.php`
+  );
+
+  searchURL.searchParams.set(
+    "q",
+    `mediatype:movies AND title:("${safeTitle}")`
+  );
+
+  searchURL.searchParams.set(
+    "fl",
+    "identifier,title,year"
+  );
+
+  searchURL.searchParams.set("rows", String(limit));
+  searchURL.searchParams.set("output", "json");
+
+  const data = await fetchJSON(searchURL.toString());
+
+  return data.response?.docs || [];
+}
+
+// ==========================================
+// ROUTE PRINCIPALE
 // ==========================================
 
 app.get("/", (req, res) => {
   res.json({
     name: "ZANTHOR FLIX ULTRA",
     status: "online",
-    version: "3.0.0",
-    services: ["TMDB", "Internet Archive"],
-    catalogue: "/api/catalog"
+    version: "4.0.0",
+    services: [
+      "TMDB",
+      "Internet Archive"
+    ],
+    routes: {
+      catalog: "/api/catalog",
+      search: "/api/search?q=batman",
+      archive: "/api/archive/search?q=film",
+      playback: "/api/playback/movie/ID",
+      health: "/api/health"
+    }
   });
 });
+
+// ==========================================
+// HEALTH CHECK
+// ==========================================
 
 app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
-    server: "ZANTHOR API",
+    server: "ZANTHOR FLIX ULTRA",
+    version: "4.0.0",
     tmdb: Boolean(process.env.TMDB_TOKEN),
     archive: "available"
   });
 });
 
 // ==========================================
-// TMDB : FILMS POPULAIRES AVEC PAGINATION
+// CATALOGUE COMPLET
+// ==========================================
+
+app.get("/api/catalog", async (req, res) => {
+  try {
+    const page = getPage(req.query.page);
+
+    const requests = await Promise.all([
+      tmdb(`/movie/popular?language=fr-FR&page=${page}`),
+
+      tmdb(`/tv/popular?language=fr-FR&page=${page}`),
+
+      tmdb(`/discover/tv?language=fr-FR&with_genres=16&sort_by=popularity.desc&page=${page}`),
+
+      tmdb(`/discover/movie?language=fr-FR&with_genres=28&sort_by=popularity.desc&page=${page}`),
+
+      tmdb(`/discover/movie?language=fr-FR&with_genres=35&sort_by=popularity.desc&page=${page}`),
+
+      tmdb(`/discover/movie?language=fr-FR&with_genres=27&sort_by=popularity.desc&page=${page}`)
+    ]);
+
+    const [
+      films,
+      series,
+      animes,
+      action,
+      comedy,
+      horror
+    ] = requests;
+
+    res.json({
+      page,
+      categories: {
+        films: films.results || [],
+        series: series.results || [],
+        animes: animes.results || [],
+        action: action.results || [],
+        comedy: comedy.results || [],
+        horror: horror.results || []
+      }
+    });
+
+  } catch (error) {
+    console.error("Catalog error:", error);
+
+    res.status(500).json({
+      error: "Impossible de charger le catalogue.",
+      details: error.message
+    });
+  }
+});
+
+// ==========================================
+// FILMS POPULAIRES
 // ==========================================
 
 app.get("/api/movies/popular", async (req, res) => {
@@ -245,8 +298,6 @@ app.get("/api/movies/popular", async (req, res) => {
     res.json(data);
 
   } catch (error) {
-    console.error("Popular movies error:", error);
-
     res.status(500).json({
       error: error.message
     });
@@ -254,7 +305,7 @@ app.get("/api/movies/popular", async (req, res) => {
 });
 
 // ==========================================
-// TMDB : TENDANCES
+// TENDANCES
 // ==========================================
 
 app.get("/api/movies/trending", async (req, res) => {
@@ -266,12 +317,14 @@ app.get("/api/movies/trending", async (req, res) => {
     res.json(data);
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({
+      error: error.message
+    });
   }
 });
 
 // ==========================================
-// TMDB : SERIES POPULAIRES
+// SERIES POPULAIRES
 // ==========================================
 
 app.get("/api/series/popular", async (req, res) => {
@@ -285,17 +338,19 @@ app.get("/api/series/popular", async (req, res) => {
     res.json(data);
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({
+      error: error.message
+    });
   }
 });
 
 // ==========================================
-// TMDB : RECHERCHE
+// RECHERCHE TMDB
 // ==========================================
 
 app.get("/api/search", async (req, res) => {
   try {
-    const query = req.query.q?.trim();
+    const query = String(req.query.q || "").trim();
 
     if (!query) {
       return res.status(400).json({
@@ -310,56 +365,27 @@ app.get("/api/search", async (req, res) => {
     res.json(data);
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({
+      error: error.message
+    });
   }
 });
 
 // ==========================================
-// INTERNET ARCHIVE : RECHERCHE VIDEO
+// INTERNET ARCHIVE - RECHERCHE VIDEO
 // ==========================================
 
 app.get("/api/archive/search", async (req, res) => {
   try {
     const query = String(req.query.q || "").trim();
 
-    if (query.length < 2) {
+    if (query.length < 2 || query.length > 100) {
       return res.status(400).json({
-        error: "Entre au moins deux caractères."
+        error: "La recherche doit contenir entre 2 et 100 caractères."
       });
     }
 
-    if (query.length > 100) {
-      return res.status(400).json({
-        error: "Recherche trop longue."
-      });
-    }
-
-    const safeQuery = query
-      .replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const searchURL = new URL(
-      `${ARCHIVE_URL}/advancedsearch.php`
-    );
-
-    searchURL.searchParams.set(
-      "q",
-      `mediatype:movies AND title:("${safeQuery}")`
-    );
-
-    searchURL.searchParams.set(
-      "fl",
-      "identifier,title,description,year,licenseurl,creator"
-    );
-
-    searchURL.searchParams.set("rows", "10");
-    searchURL.searchParams.set("page", "1");
-    searchURL.searchParams.set("output", "json");
-
-    const searchData = await fetchJSON(searchURL.toString());
-
-    const docs = searchData.response?.docs || [];
+    const docs = await searchArchive(query, 10);
 
     const checked = await Promise.all(
       docs.slice(0, 8).map(async item => {
@@ -395,7 +421,7 @@ app.get("/api/archive/search", async (req, res) => {
 });
 
 // ==========================================
-// INTERNET ARCHIVE : DETAIL D'UNE VIDEO
+// INTERNET ARCHIVE - DETAIL VIDEO
 // ==========================================
 
 app.get("/api/archive/item/:identifier", async (req, res) => {
@@ -413,8 +439,6 @@ app.get("/api/archive/item/:identifier", async (req, res) => {
     res.json(item);
 
   } catch (error) {
-    console.error("Archive item:", error);
-
     res.status(500).json({
       error: "Impossible de récupérer cette vidéo."
     });
@@ -422,7 +446,89 @@ app.get("/api/archive/item/:identifier", async (req, res) => {
 });
 
 // ==========================================
-// TMDB : BANDES-ANNONCES FILMS ET SÉRIES
+// PLAYBACK - FILM OU SERIE
+// ==========================================
+
+app.get("/api/playback/:type/:id", async (req, res) => {
+  try {
+    const { type, id } = req.params;
+
+    if (!["movie", "tv"].includes(type)) {
+      return res.status(400).json({
+        available: false,
+        error: "Type de contenu invalide."
+      });
+    }
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        available: false,
+        error: "Identifiant invalide."
+      });
+    }
+
+    const details = await tmdb(
+      `/${type}/${id}?language=fr-FR`
+    );
+
+    const title = details.title || details.name || "";
+
+    if (!title) {
+      return res.status(404).json({
+        available: false,
+        error: "Titre introuvable."
+      });
+    }
+
+    const expectedTitle = normalizeTitle(title);
+    const docs = await searchArchive(title, 15);
+
+    for (const candidate of docs) {
+      if (
+        normalizeTitle(candidate.title || "") !==
+        expectedTitle
+      ) {
+        continue;
+      }
+
+      const item = await getArchiveItem(
+        candidate.identifier
+      );
+
+      if (!item) continue;
+
+      return res.json({
+        available: true,
+        type,
+        id,
+        title,
+        videoUrl: item.videoUrl,
+        downloadUrl: item.downloadUrl,
+        license: item.license,
+        sourcePage: item.sourcePage
+      });
+    }
+
+    return res.status(404).json({
+      available: false,
+      title,
+      message:
+        "Aucune vidéo correspondante avec une licence compatible n'a été trouvée."
+    });
+
+  } catch (error) {
+    console.error("Playback error:", error);
+
+    res.status(500).json({
+      available: false,
+      error: "Impossible de rechercher une vidéo.",
+      details: error.message
+    });
+  }
+});
+
+// ==========================================
+// BANDES-ANNONCES TMDB
 // ==========================================
 
 app.get("/api/:type/:id/videos", async (req, res) => {
@@ -448,8 +554,6 @@ app.get("/api/:type/:id/videos", async (req, res) => {
     res.json(data);
 
   } catch (error) {
-    console.error("Erreur vidéos TMDB:", error);
-
     res.status(500).json({
       error: "Impossible de récupérer les bandes-annonces."
     });
@@ -457,7 +561,7 @@ app.get("/api/:type/:id/videos", async (req, res) => {
 });
 
 // ==========================================
-// ERREURS
+// ROUTE INCONNUE
 // ==========================================
 
 app.use((req, res) => {
@@ -467,13 +571,28 @@ app.use((req, res) => {
 });
 
 // ==========================================
+// ERREURS GENERALES
+// ==========================================
+
+app.use((error, req, res, next) => {
+  console.error("Server error:", error);
+
+  res.status(500).json({
+    error: "Erreur interne du serveur."
+  });
+});
+
+// ==========================================
 // DEMARRAGE
 // ==========================================
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("ZANTHOR FLIX ULTRA SERVER ONLINE");
+  console.log("================================");
+  console.log("ZANTHOR FLIX ULTRA 4.0 ONLINE");
+  console.log("================================");
   console.log(`Port: ${PORT}`);
-  console.log("TMDB: prêt");
-  console.log("Internet Archive: prêt");
+  console.log("TMDB:", process.env.TMDB_TOKEN ? "READY" : "MISSING");
+  console.log("Internet Archive: READY");
   console.log("Catalogue: /api/catalog");
+  console.log("Playback: /api/playback/movie/ID");
 });
