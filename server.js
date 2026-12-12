@@ -166,19 +166,35 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+
 // ==========================================
-// TMDB : FILMS POPULAIRES
+// TMDB : FILMS POPULAIRES AVEC PAGINATION
 // ==========================================
 
 app.get("/api/movies/popular", async (req, res) => {
   try {
+    let page = parseInt(req.query.page || "1", 10);
+
+    if (isNaN(page) || page < 1) {
+      page = 1;
+    }
+
+    if (page > 500) {
+      page = 500;
+    }
+
     const data = await tmdb(
-      "/movie/popular?language=fr-FR&page=1"
+      `/movie/popular?language=fr-FR&page=${page}`
     );
 
     res.json(data);
+
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("Popular movies error:", error);
+
+    res.status(500).json({
+      error: error.message
+    });
   }
 });
 
