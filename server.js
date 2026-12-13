@@ -583,6 +583,16 @@ app.get("/api/:type/:id/videos", async (req, res) => {
     });
   }
 });
+// ==========================================
+// HIGHLIGHTLY HEALTH
+// ==========================================
+
+app.get("/api/sports/health", (req, res) => {
+  res.json({
+    highlightly: Boolean(process.env.HIGHLIGHTLY_API_KEY),
+    status: "configured"
+  });
+});
 
 // ==========================================
 // ROUTE INCONNUE
