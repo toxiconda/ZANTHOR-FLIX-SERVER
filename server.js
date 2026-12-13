@@ -22,7 +22,7 @@ app.use(express.json({ limit: "1mb" }));
 const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
 const SPORTS_URL = "https://sports.highlightly.net";
-
+const TMDB_API_KEY = process.env.TMDB_API_KEY;
 const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
 
 // ==========================================
