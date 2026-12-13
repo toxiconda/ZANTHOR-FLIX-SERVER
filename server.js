@@ -1148,6 +1148,73 @@ app.use((req, res) => {
 });
 
 // ==========================================
+// INTERNET ARCHIVE DIRECT PLAYBACK
+// ==========================================
+
+app.get("/api/archive/:identifier", async (req, res) => {
+  try {
+    const identifier = String(req.params.identifier || "");
+
+    if (!/^[a-zA-Z0-9_-]+$/.test(identifier)) {
+      return res.status(400).json({
+        available: false,
+        message: "Identifiant invalide."
+      });
+    }
+
+    const metadata = await fetchJSON(
+      `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
+    );
+
+    const license =
+      metadata.metadata?.licenseurl ||
+      metadata.metadata?.license ||
+      "";
+
+    if (!isReusableLicense(license)) {
+      return res.json({
+        available: false,
+        message: "Licence vidéo non vérifiée."
+      });
+    }
+
+    const video = (metadata.files || []).find(file =>
+      file.name &&
+      file.name.toLowerCase().endsWith(".mp4") &&
+      !file.name.includes("/")
+    );
+
+    if (!video) {
+      return res.json({
+        available: false,
+        message: "Aucun fichier MP4 trouvé."
+      });
+    }
+
+    const videoUrl =
+      `${ARCHIVE_URL}/download/${encodeURIComponent(identifier)}/${encodeURIComponent(video.name)}`;
+
+    return res.json({
+      available: true,
+      title: metadata.metadata?.title || identifier,
+      identifier: identifier,
+      videoUrl: videoUrl,
+      license: license,
+      duration: video.length || null,
+      source: "Internet Archive"
+    });
+
+  } catch (error) {
+    console.error("Archive playback error:", error);
+
+    return res.status(500).json({
+      available: false,
+      message: "Impossible de récupérer la vidéo."
+    });
+  }
+});
+
+// ==========================================
 // ERREURS GENERALES
 // ==========================================
 
