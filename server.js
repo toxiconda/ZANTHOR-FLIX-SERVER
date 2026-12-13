@@ -42,7 +42,7 @@ async function fetchJSON(url, options = {}) {
       "User-Agent": "ZANTHOR-FLIX-ULTRA/4.1",
       ...(options.headers || {})
     },
-    signal: AbortSignal.timeout(20000)
+    signal: AbortSignal.timeout(60000)
   });
 
   if (!response.ok) {
