@@ -1501,6 +1501,7 @@ app.get("/api/archive/:identifier", async (req, res) => {
 // ANIMEDOC - TEST DE CONNEXION
 // ==========================================
 
+
 app.get("/api/test-animedoc", async (req, res) => {
   try {
     const apiKey = process.env.ANIMEDOC_API_KEY;
@@ -1514,15 +1515,22 @@ app.get("/api/test-animedoc", async (req, res) => {
     }
 
     const receivedToken = String(
-  req.headers["x-test-token"] || ""
-).trim();
+      req.headers["x-test-token"] || ""
+    ).trim();
 
-if (
-  !testToken ||
-  receivedToken !== String(testToken).trim()
-) {
+    if (
+      !testToken ||
+      receivedToken !== String(testToken).trim()
+    ) {
+      return res.status(401).json({
+        available: false,
+        message: "Accès non autorisé."
+      });
+    }
 
-    const keyword = String(req.query.q || "naruto").trim();
+    const keyword = String(
+      req.query.q || "naruto"
+    ).trim();
 
     if (keyword.length < 2 || keyword.length > 80) {
       return res.status(400).json({
@@ -1555,11 +1563,13 @@ if (
 
     try {
       data = JSON.parse(raw);
-    } catch (e) {
-      data = { response: raw.slice(0, 2000) };
+    } catch (parseError) {
+      data = {
+        response: raw.slice(0, 2000)
+      };
     }
 
-    return res.status(200).json({
+    return res.status(response.ok ? 200 : response.status).json({
       available: response.ok,
       httpStatus: response.status,
       keyword: keyword,
@@ -1576,7 +1586,6 @@ if (
     });
   }
 });
-
 
 app.get("/animedoc-test", (req, res) => {
   res.type("html").send(`
