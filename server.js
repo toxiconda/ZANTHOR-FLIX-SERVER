@@ -966,29 +966,6 @@ app.get("/api/:type/:id/videos", async (req, res) => {
 });
 
 // ==========================================
-// ROUTE INCONNUE
-// ==========================================
-
-app.use((req, res) => {
-  res.status(404).json({
-    error: "Route introuvable."
-  });
-});
-
-// ==========================================
-// ERREURS GENERALES
-// ==========================================
-
-app.use((error, req, res, next) => {
-  console.error("Server error:", error);
-
-  res.status(500).json({
-    error: "Erreur interne du serveur."
-  });
-});
-
-
-// ==========================================
 // LEGAL WATCH PROVIDERS
 // TMDB - PLATFORMS WHERE MOVIES ARE AVAILABLE
 // ==========================================
@@ -1041,7 +1018,7 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
       flatrate: country.flatrate || [],
       rent: country.rent || [],
       buy: country.buy || []
-    });
+            });
 
   } catch (error) {
     console.error("WATCH PROVIDERS ERROR:", error);
@@ -1051,6 +1028,28 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
       message: "Erreur pendant la recherche des plateformes."
     });
   }
+});
+
+// ==========================================
+// ROUTE INCONNUE
+// ==========================================
+
+app.use((req, res) => {
+  res.status(404).json({
+    error: "Route introuvable."
+  });
+});
+
+// ==========================================
+// ERREURS GENERALES
+// ==========================================
+
+app.use((error, req, res, next) => {
+  console.error("Server error:", error);
+
+  res.status(500).json({
+    error: "Erreur interne du serveur."
+  });
 });
 
 // ==========================================
