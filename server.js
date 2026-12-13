@@ -1576,6 +1576,99 @@ app.get("/api/test-animedoc", async (req, res) => {
   }
 });
 
+
+app.get("/animedoc-test", (req, res) => {
+  res.type("html").send(`
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnimeDoc Test - ZANTHOR FLIX</title>
+<style>
+body {
+  background:#080808;
+  color:white;
+  font-family:Arial;
+  padding:25px;
+}
+input,button {
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  box-sizing:border-box;
+  border-radius:8px;
+}
+input {
+  background:#181818;
+  color:white;
+  border:1px solid #444;
+}
+button {
+  background:#00a86b;
+  color:white;
+  border:0;
+  font-weight:bold;
+}
+pre {
+  background:#151515;
+  padding:15px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+</style>
+</head>
+<body>
+<h2>ZANTHOR FLIX</h2>
+<h3>Test de connexion AnimeDoc</h3>
+
+<input id="token" type="password"
+placeholder="Entre ton ANIMEDOC_TEST_TOKEN">
+
+<input id="keyword" value="naruto"
+placeholder="Nom de l'anime">
+
+<button onclick="testAnime()">TESTER ANIMEDOC</button>
+
+<pre id="result">En attente du test...</pre>
+
+<script>
+async function testAnime() {
+  const token = document.getElementById("token").value;
+  const keyword = document.getElementById("keyword").value.trim();
+  const output = document.getElementById("result");
+
+  if (!token || !keyword) {
+    output.textContent = "Entre le token et le nom de l'anime.";
+    return;
+  }
+
+  output.textContent = "Recherche en cours...";
+
+  try {
+    const response = await fetch(
+      "/api/test-animedoc?q=" + encodeURIComponent(keyword),
+      {
+        headers: {
+          "x-test-token": token
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    output.textContent = JSON.stringify(data, null, 2);
+
+  } catch (error) {
+    output.textContent = "Erreur : " + error.message;
+  }
+}
+</script>
+</body>
+</html>
+  `);
+});
+
 // ==========================================
 // ROUTE INCONNUE
 // ==========================================
