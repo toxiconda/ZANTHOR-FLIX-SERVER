@@ -233,35 +233,6 @@ async function getArchiveItem(identifier) {
     sourcePage: `${ARCHIVE_URL}/details/${encodeURIComponent(identifier)}`
   };
 }
-  const data = await fetchJSON(
-    `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
-  );
-
-  const metadata = getMetadata(data);
-  const license = metadata.licenseurl || "";
-
-  if (!isReusableLicense(license)) {
-    return null;
-  }
-
-  const video = getVideoFile(data.files || []);
-
-  if (!video) {
-    return null;
-  }
-
-  return {
-    id: identifier,
-    title: metadata.title || identifier,
-    description: metadata.description || "",
-    creator: metadata.creator || "",
-    year: metadata.year || metadata.date || "",
-    license,
-    videoUrl: archiveFileURL(identifier, video.name),
-    downloadUrl: archiveFileURL(identifier, video.name),
-    sourcePage: `${ARCHIVE_URL}/details/${encodeURIComponent(identifier)}`
-  };
-}
 
 // ==========================================
 // INTERNET ARCHIVE - RECHERCHE
