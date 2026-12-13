@@ -233,11 +233,11 @@ async function highlightlyFetch(path) {
   });
 }
 
-function getFootballMatches(data) {
+function extractFootballMatches(data) {
   return Array.isArray(data.data) ? data.data : [];
 }
 
-function getNBAMatches(data) {
+function extractNBAMatches(data) {
   return Array.isArray(data.data) ? data.data : [];
 }
 
@@ -355,7 +355,7 @@ async function getFootballMatches(date) {
     `/football/matches?${params.toString()}`
   );
 
-  const matches = getFootballMatches(data);
+  const matches = extractFootballMatches(data);
 
   return {
     available: true,
@@ -380,7 +380,7 @@ async function getNBAMatches(date) {
     `/nba/matches?${params.toString()}`
   );
 
-  const matches = getNBAMatches(data);
+  const matches = extractNBAMatches(data);
 
   return {
     available: true,
