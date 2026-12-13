@@ -987,6 +987,72 @@ app.use((error, req, res, next) => {
   });
 });
 
+
+// ==========================================
+// LEGAL WATCH PROVIDERS
+// TMDB - PLATFORMS WHERE MOVIES ARE AVAILABLE
+// ==========================================
+
+app.get("/api/watch-providers/:type/:id", async (req, res) => {
+  try {
+    const { type, id } = req.params;
+    const region = String(req.query.region || "HT").toUpperCase();
+
+    if (!["movie", "tv"].includes(type)) {
+      return res.status(400).json({
+        available: false,
+        message: "Type invalide."
+      });
+    }
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        available: false,
+        message: "ID TMDB invalide."
+      });
+    }
+
+    if (!/^[A-Z]{2}$/.test(region)) {
+      return res.status(400).json({
+        available: false,
+        message: "Code pays invalide."
+      });
+    }
+
+    const data = await tmdb(
+      `/${type}/${id}/watch/providers`
+    );
+
+    const country = data.results?.[region];
+
+    if (!country) {
+      return res.json({
+        available: false,
+        title: "Aucune plateforme trouvée",
+        region,
+        message: "Aucun fournisseur légal référencé pour ce pays."
+      });
+    }
+
+    return res.json({
+      available: true,
+      region,
+      link: country.link || null,
+      flatrate: country.flatrate || [],
+      rent: country.rent || [],
+      buy: country.buy || []
+    });
+
+  } catch (error) {
+    console.error("WATCH PROVIDERS ERROR:", error);
+
+    return res.status(500).json({
+      available: false,
+      message: "Erreur pendant la recherche des plateformes."
+    });
+  }
+});
+
 // ==========================================
 // DEMARRAGE
 // ==========================================
