@@ -421,26 +421,50 @@ app.get("/api/archive/search", async (req, res) => {
 });
 
 // ==========================================
-// INTERNET ARCHIVE - DETAIL VIDEO
+// RECHERCHE TMDB - FILMS ET SERIES
 // ==========================================
 
-app.get("/api/archive/item/:identifier", async (req, res) => {
+app.get("/api/search", async (req, res) => {
   try {
-    const item = await getArchiveItem(
-      req.params.identifier
-    );
+    const query = String(req.query.q || "").trim();
+    const page = getPage(req.query.page);
 
-    if (!item) {
-      return res.status(404).json({
-        error: "Aucune vidéo compatible n'a été trouvée."
+    if (query.length < 2 || query.length > 100) {
+      return res.status(400).json({
+        error: "Entre un titre entre 2 et 100 caractères."
       });
     }
 
-    res.json(item);
+    const data = await tmdb(
+      `/search/multi?query=${encodeURIComponent(query)}` +
+      `&language=fr-FR&page=${page}&include_adult=false`
+    );
+
+    const results = (data.results || [])
+      .filter(item =>
+        item.media_type === "movie" ||
+        item.media_type === "tv"
+      )
+      .map(item => ({
+        ...item,
+        category: item.media_type === "movie"
+          ? "films"
+          : "series"
+      }));
+
+    res.json({
+      query,
+      page,
+      total_pages: data.total_pages || 0,
+      total_results: results.length,
+      results
+    });
 
   } catch (error) {
+    console.error("TMDB Search Error:", error);
+
     res.status(500).json({
-      error: "Impossible de récupérer cette vidéo."
+      error: "Impossible d'effectuer la recherche TMDB."
     });
   }
 });
