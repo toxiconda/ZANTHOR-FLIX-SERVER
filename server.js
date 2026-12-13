@@ -1,8 +1,9 @@
 
 /* ==========================================
-   ZANTHOR FLIX ULTRA 4.1
+   ZANTHOR FLIX ULTRA 4.2
    TMDB + INTERNET ARCHIVE
    HIGHLIGHTLY NBA + FOOTBALL LIVE
+   STREAMING AVAILABILITY
    NODE.JS + EXPRESS + RENDER
 ========================================== */
 
@@ -21,15 +22,7 @@ app.use(express.json({ limit: "1mb" }));
 const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
 const SPORTS_URL = "https://sports.highlightly.net";
-// INTERNET ARCHIVE - SERVEUR ALTERNATIF
-const ARCHIVE_FALLBACKS = {
-  TheGeneral: {
-    title: "The General",
-    license: "http://creativecommons.org/licenses/publicdomain/",
-    videoUrl: "https://dn800308.us.archive.org/0/items/TheGeneral/The_General_512kb.mp4",
-    downloadUrl: "https://dn800308.us.archive.org/0/items/TheGeneral/The_General_512kb.mp4"
-  }
-};
+
 const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
 
 // ==========================================
@@ -40,6 +33,19 @@ const SPORTS_CACHE_TIME = 60000;
 const sportsCache = new Map();
 
 // ==========================================
+// INTERNET ARCHIVE FALLBACK
+// ==========================================
+
+const ARCHIVE_FALLBACKS = {
+  TheGeneral: {
+    title: "The General",
+    license: "http://creativecommons.org/licenses/publicdomain/",
+    videoUrl:
+      "https://dn800308.us.archive.org/0/items/TheGeneral/The_General_512kb.mp4"
+  }
+};
+
+// ==========================================
 // OUTILS
 // ==========================================
 
@@ -47,7 +53,7 @@ async function fetchJSON(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: {
-      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.1",
+      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.2",
       ...(options.headers || {})
     },
     signal: AbortSignal.timeout(60000)
@@ -116,9 +122,7 @@ function isReusableLicense(license = "") {
 
   return (
     value.includes("publicdomain") ||
-    value.includes(
-      "creativecommons.org/publicdomain/zero/"
-    ) ||
+    value.includes("creativecommons.org/publicdomain/zero/") ||
     /creativecommons\.org\/licenses\/by(-sa)?\/(2\.0|3\.0|4\.0)/i.test(value)
   );
 }
@@ -147,12 +151,29 @@ function getMetadata(data) {
   return data.metadata || {};
 }
 
-function archiveFileURL(identifier, filename) {
-  return `${ARCHIVE_URL}/download/${encodeURIComponent(identifier)}/${filename
+// ==========================================
+// INTERNET ARCHIVE - DIRECT URL
+// ==========================================
+
+function archiveFileURL(identifier, filename, data = {}) {
+  const archiveHost = data.d1 || data.server;
+  const archiveDirectory = data.dir;
+
+  const encodedFilename = filename
     .split("/")
     .map(encodeURIComponent)
-    .join("/")}`;
+    .join("/");
+
+  if (archiveHost && archiveDirectory) {
+    return `https://${archiveHost}${archiveDirectory}/${encodedFilename}`;
+  }
+
+  return `${ARCHIVE_URL}/download/${encodeURIComponent(identifier)}/${encodedFilename}`;
 }
+
+// ==========================================
+// INTERNET ARCHIVE - ITEM
+// ==========================================
 
 async function getArchiveItem(identifier) {
   if (!/^[a-zA-Z0-9._-]{1,150}$/.test(identifier)) {
@@ -165,16 +186,20 @@ async function getArchiveItem(identifier) {
     data = await fetchJSON(
       `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
     );
+
   } catch (error) {
     console.error(
-      "Archive metadata unavailable:",
+      "Archive metadata error:",
       identifier,
       error.message
     );
 
     const fallback = ARCHIVE_FALLBACKS[identifier];
 
-    if (fallback && isReusableLicense(fallback.license)) {
+    if (
+      fallback &&
+      isReusableLicense(fallback.license)
+    ) {
       return {
         id: identifier,
         title: fallback.title,
@@ -183,8 +208,8 @@ async function getArchiveItem(identifier) {
         year: "1927",
         license: fallback.license,
         videoUrl: fallback.videoUrl,
-        downloadUrl: fallback.downloadUrl,
-        sourcePage: `${ARCHIVE_URL}/details/${identifier}`
+        downloadUrl: fallback.videoUrl,
+        sourcePage: `${ARCHIVE_URL}/details/${encodeURIComponent(identifier)}`
       };
     }
 
@@ -204,22 +229,11 @@ async function getArchiveItem(identifier) {
     return null;
   }
 
-  const filename = video.name
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
-
-  const archiveHost = data.d1 || data.server;
-  const archiveDirectory = data.dir;
-
-  let videoUrl;
-
-  if (archiveHost && archiveDirectory) {
-    videoUrl =
-      `https://${archiveHost}${archiveDirectory}/${filename}`;
-  } else {
-    videoUrl = archiveFileURL(identifier, video.name);
-  }
+  const videoUrl = archiveFileURL(
+    identifier,
+    video.name,
+    data
+  );
 
   return {
     id: identifier,
@@ -227,10 +241,11 @@ async function getArchiveItem(identifier) {
     description: metadata.description || "",
     creator: metadata.creator || "",
     year: metadata.year || metadata.date || "",
-    license,
-    videoUrl,
+    license: license,
+    videoUrl: videoUrl,
     downloadUrl: videoUrl,
-    sourcePage: `${ARCHIVE_URL}/details/${encodeURIComponent(identifier)}`
+    sourcePage:
+      `${ARCHIVE_URL}/details/${encodeURIComponent(identifier)}`
   };
 }
 
@@ -368,10 +383,12 @@ function formatNBAMatch(match) {
     sport: "nba",
     league: match.league || "NBA",
 
-    homeTeam: match.homeTeam?.displayName ||
+    homeTeam:
+      match.homeTeam?.displayName ||
       match.homeTeam?.name || "",
 
-    awayTeam: match.awayTeam?.displayName ||
+    awayTeam:
+      match.awayTeam?.displayName ||
       match.awayTeam?.name || "",
 
     homeAbbreviation: match.homeTeam?.abbreviation || "",
@@ -466,8 +483,7 @@ async function getSportsData(date) {
     ? results[0].value
     : {
         available: false,
-        error: results[0].reason?.message ||
-          "NBA indisponible.",
+        error: results[0].reason?.message || "NBA indisponible.",
         matches: []
       };
 
@@ -475,8 +491,7 @@ async function getSportsData(date) {
     ? results[1].value
     : {
         available: false,
-        error: results[1].reason?.message ||
-          "Football indisponible.",
+        error: results[1].reason?.message || "Football indisponible.",
         matches: []
       };
 
@@ -505,19 +520,21 @@ app.get("/", (req, res) => {
   res.json({
     name: "ZANTHOR FLIX ULTRA",
     status: "online",
-    version: "4.1.0",
+    version: "4.2.0",
 
     services: [
       "TMDB",
       "Internet Archive",
       "Highlightly NBA",
-      "Highlightly Football"
+      "Highlightly Football",
+      "Streaming Availability"
     ],
 
     routes: {
       catalog: "/api/catalog",
       search: "/api/search?q=batman",
       archive: "/api/archive/search?q=film",
+      archivePlayback: "/api/archive/TheGeneral",
       playback: "/api/playback/movie/ID",
       sportsHealth: "/api/sports/health",
       sportsLive: "/api/sports/live",
@@ -535,7 +552,7 @@ app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
     server: "ZANTHOR FLIX ULTRA",
-    version: "4.1.0",
+    version: "4.2.0",
     tmdb: Boolean(process.env.TMDB_TOKEN),
     archive: "available",
     highlightly: Boolean(HIGHLIGHTLY_KEY)
@@ -551,9 +568,7 @@ app.get("/api/sports/health", (req, res) => {
     highlightly: Boolean(HIGHLIGHTLY_KEY),
     nba: Boolean(HIGHLIGHTLY_KEY),
     football: Boolean(HIGHLIGHTLY_KEY),
-    status: HIGHLIGHTLY_KEY
-      ? "configured"
-      : "missing_key"
+    status: HIGHLIGHTLY_KEY ? "configured" : "missing_key"
   });
 });
 
@@ -652,15 +667,10 @@ app.get("/api/catalog", async (req, res) => {
 
     const requests = await Promise.all([
       tmdb(`/movie/popular?language=fr-FR&page=${page}`),
-
       tmdb(`/tv/popular?language=fr-FR&page=${page}`),
-
       tmdb(`/discover/tv?language=fr-FR&with_genres=16&sort_by=popularity.desc&page=${page}`),
-
       tmdb(`/discover/movie?language=fr-FR&with_genres=28&sort_by=popularity.desc&page=${page}`),
-
       tmdb(`/discover/movie?language=fr-FR&with_genres=35&sort_by=popularity.desc&page=${page}`),
-
       tmdb(`/discover/movie?language=fr-FR&with_genres=27&sort_by=popularity.desc&page=${page}`)
     ]);
 
@@ -854,7 +864,6 @@ app.get("/api/archive/search", async (req, res) => {
   }
 });
 
-
 // ==========================================
 // PLAYBACK - TMDB + INTERNET ARCHIVE
 // ==========================================
@@ -877,7 +886,6 @@ app.get("/api/playback/:type/:id", async (req, res) => {
       });
     }
 
-    // 1. RECUPERER LES INFORMATIONS TMDB
     const details = await tmdb(
       `/${type}/${id}?language=fr-FR`
     );
@@ -896,12 +904,10 @@ app.get("/api/playback/:type/:id", async (req, res) => {
       });
     }
 
-    // 2. PREPARER LES TITRES
     const expectedTitles = new Set(
       titles.map(normalizeTitle)
     );
 
-    // 3. CHERCHER SUR INTERNET ARCHIVE
     const allDocs = [];
     const seen = new Set();
 
@@ -918,6 +924,7 @@ app.get("/api/playback/:type/:id", async (req, res) => {
             allDocs.push(doc);
           }
         }
+
       } catch (searchError) {
         console.error(
           "Archive search error:",
@@ -927,9 +934,7 @@ app.get("/api/playback/:type/:id", async (req, res) => {
       }
     }
 
-    // 4. VERIFIER LES TITRES ET LES LICENCES
     for (const candidate of allDocs) {
-
       const archiveTitle = normalizeTitle(
         candidate.title || ""
       );
@@ -946,7 +951,6 @@ app.get("/api/playback/:type/:id", async (req, res) => {
         continue;
       }
 
-      // 5. VIDEO AUTORISEE TROUVEE
       return res.json({
         available: true,
         type,
@@ -964,7 +968,6 @@ app.get("/api/playback/:type/:id", async (req, res) => {
       });
     }
 
-    // 6. AUCUNE VIDEO COMPATIBLE
     return res.status(404).json({
       available: false,
       title: details.title || details.name || "",
@@ -1019,12 +1022,8 @@ app.get("/api/:type/:id/videos", async (req, res) => {
 });
 
 // ==========================================
-
-/* ==========================================
-   ZANTHOR FLIX ULTRA
-   MULTI-COUNTRY WATCH PROVIDERS
-   HAITI + USA + CANADA + FRANCE + BELGIUM
-========================================== */
+// MULTI-COUNTRY WATCH PROVIDERS
+// ==========================================
 
 app.get("/api/watch-providers/:type/:id", async (req, res) => {
   try {
@@ -1110,10 +1109,9 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
   }
 });
 
-
-/* ==========================================
-   ZANTHOR FLIX - STREAMING AVAILABILITY
-========================================== */
+// ==========================================
+// STREAMING AVAILABILITY
+// ==========================================
 
 app.get("/api/streaming/:type/:id", async (req, res) => {
   try {
@@ -1144,7 +1142,8 @@ app.get("/api/streaming/:type/:id", async (req, res) => {
       method: "GET",
       headers: {
         "X-API-Key": apiKey
-      }
+      },
+      signal: AbortSignal.timeout(60000)
     });
 
     const data = await response.json();
@@ -1196,54 +1195,28 @@ app.get("/api/streaming/:type/:id", async (req, res) => {
 
 app.get("/api/archive/:identifier", async (req, res) => {
   try {
-    const identifier = String(req.params.identifier || "");
-
-    if (!/^[a-zA-Z0-9_-]+$/.test(identifier)) {
-      return res.status(400).json({
-        available: false,
-        message: "Identifiant invalide."
-      });
-    }
-
-    const metadata = await fetchJSON(
-      `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
+    const identifier = String(
+      req.params.identifier || ""
     );
 
-    const license =
-      metadata.metadata?.licenseurl ||
-      metadata.metadata?.license ||
-      "";
+    const item = await getArchiveItem(identifier);
 
-    if (!isReusableLicense(license)) {
+    if (!item) {
       return res.json({
         available: false,
-        message: "Licence vidéo non vérifiée."
+        message:
+          "Licence vidéo non vérifiée ou fichier vidéo absent."
       });
     }
-
-    const video = (metadata.files || []).find(file =>
-      file.name &&
-      file.name.toLowerCase().endsWith(".mp4") &&
-      !file.name.includes("/")
-    );
-
-    if (!video) {
-      return res.json({
-        available: false,
-        message: "Aucun fichier MP4 trouvé."
-      });
-    }
-
-    const videoUrl =
-      `${ARCHIVE_URL}/download/${encodeURIComponent(identifier)}/${encodeURIComponent(video.name)}`;
 
     return res.json({
       available: true,
-      title: metadata.metadata?.title || identifier,
-      identifier: identifier,
-      videoUrl: videoUrl,
-      license: license,
-      duration: video.length || null,
+      title: item.title,
+      identifier: item.id,
+      videoUrl: item.videoUrl,
+      downloadUrl: item.downloadUrl,
+      license: item.license,
+      sourcePage: item.sourcePage,
       source: "Internet Archive"
     });
 
@@ -1252,10 +1225,12 @@ app.get("/api/archive/:identifier", async (req, res) => {
 
     return res.status(500).json({
       available: false,
-      message: "Impossible de récupérer la vidéo."
+      message: "Impossible de récupérer la vidéo.",
+      details: error.message
     });
   }
 });
+
 // ==========================================
 // ROUTE INCONNUE
 // ==========================================
@@ -1284,11 +1259,15 @@ app.use((error, req, res, next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
-  console.log("ZANTHOR FLIX ULTRA 4.1 ONLINE");
+  console.log("ZANTHOR FLIX ULTRA 4.2 ONLINE");
   console.log("================================");
 
   console.log(`Port: ${PORT}`);
-  console.log("TMDB:", process.env.TMDB_TOKEN ? "READY" : "MISSING");
+  console.log(
+    "TMDB:",
+    process.env.TMDB_TOKEN ? "READY" : "MISSING"
+  );
+
   console.log("Internet Archive: READY");
 
   console.log(
@@ -1298,6 +1277,7 @@ app.listen(PORT, "0.0.0.0", () => {
 
   console.log("Catalogue: /api/catalog");
   console.log("Search: /api/search");
+  console.log("Archive: /api/archive/TheGeneral");
   console.log("Playback: /api/playback/movie/ID");
   console.log("Sports Health: /api/sports/health");
   console.log("Sports Today: /api/sports/today");
