@@ -21,7 +21,15 @@ app.use(express.json({ limit: "1mb" }));
 const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
 const SPORTS_URL = "https://sports.highlightly.net";
-
+// INTERNET ARCHIVE - SERVEUR ALTERNATIF
+const ARCHIVE_FALLBACKS = {
+  TheGeneral: {
+    title: "The General",
+    license: "http://creativecommons.org/licenses/publicdomain/",
+    videoUrl: "https://dn800308.us.archive.org/0/items/TheGeneral/The_General_512kb.mp4",
+    downloadUrl: "https://dn800308.us.archive.org/0/items/TheGeneral/The_General_512kb.mp4"
+  }
+};
 const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
 
 // ==========================================
@@ -151,6 +159,80 @@ async function getArchiveItem(identifier) {
     throw new Error("Identifiant Internet Archive invalide.");
   }
 
+  let data;
+
+  try {
+    data = await fetchJSON(
+      `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
+    );
+  } catch (error) {
+    console.error(
+      "Archive metadata unavailable:",
+      identifier,
+      error.message
+    );
+
+    const fallback = ARCHIVE_FALLBACKS[identifier];
+
+    if (fallback && isReusableLicense(fallback.license)) {
+      return {
+        id: identifier,
+        title: fallback.title,
+        description: "",
+        creator: "",
+        year: "1927",
+        license: fallback.license,
+        videoUrl: fallback.videoUrl,
+        downloadUrl: fallback.downloadUrl,
+        sourcePage: `${ARCHIVE_URL}/details/${identifier}`
+      };
+    }
+
+    throw error;
+  }
+
+  const metadata = getMetadata(data);
+  const license = metadata.licenseurl || "";
+
+  if (!isReusableLicense(license)) {
+    return null;
+  }
+
+  const video = getVideoFile(data.files || []);
+
+  if (!video) {
+    return null;
+  }
+
+  const filename = video.name
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  const archiveHost = data.d1 || data.server;
+  const archiveDirectory = data.dir;
+
+  let videoUrl;
+
+  if (archiveHost && archiveDirectory) {
+    videoUrl =
+      `https://${archiveHost}${archiveDirectory}/${filename}`;
+  } else {
+    videoUrl = archiveFileURL(identifier, video.name);
+  }
+
+  return {
+    id: identifier,
+    title: metadata.title || identifier,
+    description: metadata.description || "",
+    creator: metadata.creator || "",
+    year: metadata.year || metadata.date || "",
+    license,
+    videoUrl,
+    downloadUrl: videoUrl,
+    sourcePage: `${ARCHIVE_URL}/details/${encodeURIComponent(identifier)}`
+  };
+}
   const data = await fetchJSON(
     `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
   );
