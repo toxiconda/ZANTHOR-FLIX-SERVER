@@ -1793,6 +1793,85 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
   }
 });
 
+
+// =====================================================
+// ANIMEDOC - MEDIA SOURCES
+// =====================================================
+
+app.get("/api/animedoc/media-sources", async (req, res) => {
+  try {
+    const apiKey = process.env.ANIMEDOC_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        available: false,
+        message: "ANIMEDOC_API_KEY manquante."
+      });
+    }
+
+    const subjectId = String(
+      req.query.subjectId || ""
+    ).trim();
+
+    const detailPath = String(
+      req.query.detailPath || ""
+    ).trim();
+
+    const se = Number(req.query.se ?? 0);
+    const ep = Number(req.query.ep ?? 0);
+
+    if (
+      !subjectId ||
+      !detailPath ||
+      !Number.isInteger(se) ||
+      !Number.isInteger(ep) ||
+      se < 0 ||
+      ep < 0
+    ) {
+      return res.status(400).json({
+        available: false,
+        message: "Paramètres invalides."
+      });
+    }
+
+    const params = new URLSearchParams({
+      subjectId,
+      detailPath,
+      se: String(se),
+      ep: String(ep)
+    });
+
+    const upstream = await fetch(
+      "https://api.animedoc.cloud/api/v2/anime/media-sources/?" +
+      params.toString(),
+      {
+        headers: {
+          "X-API-Key": apiKey
+        },
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+
+    const data = await upstream.json();
+
+    return res.status(upstream.status).json({
+      available: upstream.ok && data.code === 0,
+      result: data
+    });
+
+  } catch (error) {
+    console.error(
+      "AnimeDoc media sources error:",
+      error.message
+    );
+
+    return res.status(500).json({
+      available: false,
+      message: "Erreur pendant la récupération des sources."
+    });
+  }
+});
+
 // ==========================================
 // ROUTE INCONNUE
 // ==========================================
