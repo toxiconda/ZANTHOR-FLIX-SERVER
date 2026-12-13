@@ -22,8 +22,9 @@ app.use(express.json({ limit: "1mb" }));
 const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
 const SPORTS_URL = "https://sports.highlightly.net";
-const TMDB_API_KEY = process.env.TMDB_API_KEY;
-const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
+
+const HIGHLIGHTLY_KEY =
+  process.env.HIGHLIGHTLY_API_KEY || "";
 
 // ==========================================
 // CACHE
@@ -31,19 +32,6 @@ const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
 
 const SPORTS_CACHE_TIME = 60000;
 const sportsCache = new Map();
-
-// ==========================================
-// INTERNET ARCHIVE FALLBACK
-// ==========================================
-
-const ARCHIVE_FALLBACKS = {
-  TheGeneral: {
-    title: "The General",
-    license: "http://creativecommons.org/licenses/publicdomain/",
-    videoUrl:
-      "https://dn800308.us.archive.org/0/items/TheGeneral/The_General_512kb.mp4"
-  }
-};
 
 // ==========================================
 // OUTILS
@@ -175,7 +163,6 @@ function archiveFileURL(identifier, filename, data = {}) {
 // INTERNET ARCHIVE - ITEM
 // ==========================================
 
-
 async function getArchiveItem(identifier) {
   if (!/^[a-zA-Z0-9._-]{1,150}$/.test(identifier)) {
     return null;
@@ -188,7 +175,9 @@ async function getArchiveItem(identifier) {
       `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
     );
   } catch (error) {
-    if (identifier !== "TheGeneral") return null;
+    if (identifier !== "TheGeneral") {
+      return null;
+    }
 
     return {
       id: "TheGeneral",
@@ -207,13 +196,21 @@ async function getArchiveItem(identifier) {
   const metadata = getMetadata(data);
   const license = metadata.licenseurl || "";
 
-  if (!isReusableLicense(license)) return null;
+  if (!isReusableLicense(license)) {
+    return null;
+  }
 
   const video = getVideoFile(data.files || []);
 
-  if (!video) return null;
+  if (!video) {
+    return null;
+  }
 
-  const videoUrl = archiveFileURL(identifier, video.name, data);
+  const videoUrl = archiveFileURL(
+    identifier,
+    video.name,
+    data
+  );
 
   return {
     id: identifier,
@@ -225,15 +222,14 @@ async function getArchiveItem(identifier) {
     duration: video.length || "",
     videoUrl,
     downloadUrl: videoUrl,
-    sourcePage: `https://archive.org/details/${encodeURIComponent(identifier)}`
+    sourcePage:
+      `https://archive.org/details/${encodeURIComponent(identifier)}`
   };
 }
-
 
 // ==========================================
 // INTERNET ARCHIVE - RECHERCHE
 // ==========================================
-
 
 async function searchArchive(title, limit = 10) {
   const cleanTitle = String(title || "")
@@ -241,12 +237,15 @@ async function searchArchive(title, limit = 10) {
     .replace(/\s+/g, " ")
     .trim();
 
-  if (!cleanTitle) return [];
+  if (!cleanTitle) {
+    return [];
+  }
 
-  const query = `mediatype:movies AND title:("${cleanTitle}")`;
+  const query =
+    `mediatype:movies AND title:("${cleanTitle}")`;
 
   const url =
-    "https://archive.org/advancedsearch.php" +
+    `${ARCHIVE_URL}/advancedsearch.php` +
     "?q=" + encodeURIComponent(query) +
     "&fl[]=identifier&fl[]=title&fl[]=year&fl[]=mediatype" +
     "&rows=" + limit +
@@ -505,7 +504,7 @@ app.get("/", (req, res) => {
     routes: {
       catalog: "/api/catalog",
       search: "/api/search?q=batman",
-      archive: "/api/archive/search?q=film",
+      archiveSearch: "/api/archive/search?q=film",
       archivePlayback: "/api/archive/TheGeneral",
       playback: "/api/playback/movie/ID",
       sportsHealth: "/api/sports/health",
@@ -788,103 +787,45 @@ app.get("/api/search", async (req, res) => {
 });
 
 // ==========================================
-// INTERNET ARCHIVE - RECHERCHE VIDEO
+// INTERNET ARCHIVE - RECHERCHE
 // ==========================================
 
-app.get("/api/playback/:type/:id", async (req, res) => {
+app.get("/api/archive/search", async (req, res) => {
   try {
-    const { type, id } = req.params;
+    const query = String(req.query.q || "").trim();
 
-    if (!["movie", "tv"].includes(type) || !/^\d+$/.test(id)) {
+    if (query.length < 2 || query.length > 100) {
       return res.status(400).json({
         available: false,
-        message: "Type oswa ID pa valid."
+        message: "Entre un titre entre 2 et 100 caractères."
       });
     }
 
-    const details = await fetchJSON(
-      `https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_API_KEY}&language=fr-FR`
-    );
+    const results = await searchArchive(query, 20);
+    const compatible = [];
 
-    const titles = [
-      details.title,
-      details.original_title,
-      details.name,
-      details.original_name
-    ].filter(Boolean);
+    for (const result of results) {
+      if (!result.identifier) continue;
 
-    const targetYear = (
-      details.release_date ||
-      details.first_air_date ||
-      ""
-    ).slice(0, 4);
+      const item = await getArchiveItem(result.identifier);
 
-    const normalize = value =>
-      String(value || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
-
-    const targetTitles = titles.map(normalize);
-
-    for (const title of titles) {
-      let results = [];
-
-      try {
-        results = await searchArchive(title, 20);
-      } catch (error) {
-        continue;
-      }
-
-      for (const result of results) {
-        if (!result.identifier || !result.title) continue;
-
-        const archiveTitle = normalize(result.title);
-
-        // Evite pran yon lòt fim ki gen yon non diferan.
-        if (!targetTitles.includes(archiveTitle)) continue;
-
-        // Si toude sous yo gen ane, evite gwo diferans.
-        if (targetYear && result.year) {
-          const difference = Math.abs(
-            Number(targetYear) - Number(result.year)
-          );
-
-          if (Number.isFinite(difference) && difference > 2) {
-            continue;
-          }
-        }
-
-        const item = await getArchiveItem(result.identifier);
-
-        if (!item || !item.videoUrl) continue;
-
-        return res.json({
-          available: true,
-          title: item.title,
-          identifier: item.id,
-          videoUrl: item.videoUrl,
-          license: item.license,
-          duration: item.duration,
-          source: "Internet Archive",
-          sourcePage: item.sourcePage
-        });
+      if (item) {
+        compatible.push(item);
       }
     }
 
-    return res.status(404).json({
-      available: false,
-      message:
-        "Nou pa jwenn yon videyo ki disponib legalman sou Internet Archive pou tit sa a."
+    res.json({
+      available: compatible.length > 0,
+      total: compatible.length,
+      results: compatible
     });
 
   } catch (error) {
-    console.error("Playback error:", error.message);
+    console.error("Archive search error:", error);
 
-    return res.status(500).json({
+    res.status(500).json({
       available: false,
-      message: "Erè pandan rechèch videyo a."
+      message: "Erreur pendant la recherche Internet Archive."
     });
   }
 });
@@ -972,7 +913,7 @@ app.get("/api/playback/:type/:id", async (req, res) => {
         candidate.identifier
       );
 
-      if (!item) {
+      if (!item || !item.videoUrl) {
         continue;
       }
 
@@ -1002,16 +943,18 @@ app.get("/api/playback/:type/:id", async (req, res) => {
         "Aucune vidéo correspondante avec une licence compatible n'a été trouvée sur Internet Archive."
     });
 
-
-} catch (error) {
-    console.error("Playback error:", error.stack || error.message);
+  } catch (error) {
+    console.error(
+      "Playback error:",
+      error.stack || error.message
+    );
 
     return res.status(500).json({
       available: false,
-      message: error.message || "Erè enkoni pandan rechèch videyo a."
+      message: "Erè pandan rechèch videyo a."
     });
-}
-
+  }
+});
 
 // ==========================================
 // BANDES-ANNONCES TMDB
@@ -1108,7 +1051,7 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
           country: country.name,
           region: country.code,
           link: info.link || null,
-          providers: providers
+          providers
         });
       }
     }
@@ -1118,7 +1061,7 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
       title: "Legal Watch Providers",
       searchedCountries: countries.map(c => c.code),
       totalCountries: platforms.length,
-      platforms: platforms,
+      platforms,
       message: platforms.length > 0
         ? "Plateformes trouvées."
         : "Aucune plateforme référencée dans les pays recherchés."
@@ -1250,8 +1193,7 @@ app.get("/api/archive/:identifier", async (req, res) => {
 
     return res.status(500).json({
       available: false,
-      message: "Impossible de récupérer la vidéo.",
-      details: error.message
+      message: "Impossible de récupérer la vidéo."
     });
   }
 });
@@ -1288,6 +1230,7 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
 
   console.log(`Port: ${PORT}`);
+
   console.log(
     "TMDB:",
     process.env.TMDB_TOKEN ? "READY" : "MISSING"
@@ -1302,6 +1245,7 @@ app.listen(PORT, "0.0.0.0", () => {
 
   console.log("Catalogue: /api/catalog");
   console.log("Search: /api/search");
+  console.log("Archive Search: /api/archive/search?q=film");
   console.log("Archive: /api/archive/TheGeneral");
   console.log("Playback: /api/playback/movie/ID");
   console.log("Sports Health: /api/sports/health");
