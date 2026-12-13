@@ -1679,6 +1679,80 @@ async function testAnime() {
   `);
 });
 
+app.get("/api/test-animedoc-detail", async (req, res) => {
+  try {
+    const apiKey = process.env.ANIMEDOC_API_KEY;
+    const testToken = process.env.ANIMEDOC_TEST_TOKEN;
+
+    const receivedToken = String(
+      req.headers["x-test-token"] || ""
+    ).trim();
+
+    if (!apiKey) {
+      return res.status(500).json({
+        available: false,
+        message: "ANIMEDOC_API_KEY manquante."
+      });
+    }
+
+    if (
+      !testToken ||
+      receivedToken !== String(testToken).trim()
+    ) {
+      return res.status(401).json({
+        available: false,
+        message: "Accès non autorisé."
+      });
+    }
+
+    const detailPath = String(
+      req.query.detailPath || ""
+    ).trim();
+
+    if (
+      !detailPath ||
+      detailPath.length > 200 ||
+      !/^[a-zA-Z0-9_-]+$/.test(detailPath)
+    ) {
+      return res.status(400).json({
+        available: false,
+        message: "detailPath invalide."
+      });
+    }
+
+    const params = new URLSearchParams({
+      detailPath: detailPath
+    });
+
+    const upstream = await fetch(
+      "https://api.animedoc.cloud/api/v2/anime/detail/?" + params,
+      {
+        headers: {
+          "X-API-Key": apiKey
+        },
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+
+    const result = await upstream.json();
+
+    return res.status(upstream.status).json({
+      available: upstream.ok,
+      httpStatus: upstream.status,
+      result: result
+    });
+
+  } catch (error) {
+    console.error("AnimeDoc detail error:", error.message);
+
+    return res.status(500).json({
+      available: false,
+      message: "Erreur pendant le test Detail API.",
+      details: error.message
+    });
+  }
+});
+
 // ==========================================
 // ROUTE INCONNUE
 // ==========================================
