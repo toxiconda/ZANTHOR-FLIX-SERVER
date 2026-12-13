@@ -1002,16 +1002,16 @@ app.get("/api/playback/:type/:id", async (req, res) => {
         "Aucune vidéo correspondante avec une licence compatible n'a été trouvée sur Internet Archive."
     });
 
-  } catch (error) {
-    console.error("Playback error:", error);
+
+} catch (error) {
+    console.error("Playback error:", error.stack || error.message);
 
     return res.status(500).json({
       available: false,
-      message: "Erreur pendant la recherche vidéo.",
-      details: error.message
+      message: error.message || "Erè enkoni pandan rechèch videyo a."
     });
-  }
-});
+}
+
 
 // ==========================================
 // BANDES-ANNONCES TMDB
