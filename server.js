@@ -1058,6 +1058,85 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
 });
 
 
+/* ==========================================
+   ZANTHOR FLIX - STREAMING AVAILABILITY
+========================================== */
+
+app.get("/api/streaming/:type/:id", async (req, res) => {
+  try {
+    const type = req.params.type;
+    const id = req.params.id;
+
+    if (!["movie", "tv"].includes(type) || !/^\d+$/.test(id)) {
+      return res.status(400).json({
+        available: false,
+        message: "Type ou ID invalide."
+      });
+    }
+
+    const apiKey = process.env.STREAMING_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        available: false,
+        message: "STREAMING_API_KEY manquante sur Render."
+      });
+    }
+
+    const endpoint =
+      "https://api.movieofthenight.com/v4/shows/" +
+      type + "/" + id;
+
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        "X-API-Key": apiKey
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        available: false,
+        apiError: data
+      });
+    }
+
+    const countryOptions =
+      data.streamingOptions || {};
+
+    const countries = ["ht", "us", "ca", "fr", "be"];
+
+    const platforms = {};
+
+    countries.forEach(function(country) {
+      platforms[country.toUpperCase()] =
+        countryOptions[country] || [];
+    });
+
+    return res.json({
+      available: countries.some(function(country) {
+        return (countryOptions[country] || []).length > 0;
+      }),
+      title: data.title || "",
+      showType: data.showType || "",
+      tmdbId: data.tmdbId || "",
+      imdbId: data.imdbId || "",
+      streamingOptions: platforms,
+      source: "Streaming Availability API"
+    });
+
+  } catch (error) {
+    console.error("STREAMING API ERROR:", error);
+
+    return res.status(500).json({
+      available: false,
+      message: "Erreur de connexion Streaming Availability."
+    });
+  }
+});
+
 // ==========================================
 // ROUTE INCONNUE
 // ==========================================
