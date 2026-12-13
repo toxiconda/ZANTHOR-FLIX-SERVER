@@ -1,7 +1,8 @@
 
 /* ==========================================
-   ZANTHOR FLIX ULTRA 4.0
+   ZANTHOR FLIX ULTRA 4.1
    TMDB + INTERNET ARCHIVE
+   HIGHLIGHTLY NBA + FOOTBALL LIVE
    NODE.JS + EXPRESS + RENDER
 ========================================== */
 
@@ -19,6 +20,16 @@ app.use(express.json({ limit: "1mb" }));
 
 const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
+const SPORTS_URL = "https://sports.highlightly.net";
+
+const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
+
+// ==========================================
+// CACHE
+// ==========================================
+
+const SPORTS_CACHE_TIME = 60000;
+const sportsCache = new Map();
 
 // ==========================================
 // OUTILS
@@ -28,7 +39,7 @@ async function fetchJSON(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: {
-      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.0",
+      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.1",
       ...(options.headers || {})
     },
     signal: AbortSignal.timeout(20000)
@@ -56,6 +67,19 @@ function normalizeTitle(value = "") {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+}
+
+function getHaitiDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Port-au-Prince",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+}
+
+function validDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 }
 
 // ==========================================
@@ -194,6 +218,233 @@ async function searchArchive(title, limit = 10) {
 }
 
 // ==========================================
+// HIGHLIGHTLY - OUTILS
+// ==========================================
+
+async function highlightlyFetch(path) {
+  if (!HIGHLIGHTLY_KEY) {
+    throw new Error("HIGHLIGHTLY_API_KEY manquant sur Render.");
+  }
+
+  return fetchJSON(`${SPORTS_URL}${path}`, {
+    headers: {
+      "x-rapidapi-key": HIGHLIGHTLY_KEY
+    }
+  });
+}
+
+function getFootballMatches(data) {
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+function getNBAMatches(data) {
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+function footballIsLive(match) {
+  const state = String(
+    match.state?.description || ""
+  ).toLowerCase();
+
+  return [
+    "first half",
+    "second half",
+    "half time",
+    "extra time",
+    "break time",
+    "penalties",
+    "suspended",
+    "interrupted",
+    "in progress"
+  ].includes(state);
+}
+
+function nbaIsLive(match) {
+  const state = String(
+    match.state?.description || ""
+  ).toLowerCase();
+
+  return [
+    "in progress",
+    "end period",
+    "half time"
+  ].includes(state);
+}
+
+function formatFootballMatch(match) {
+  return {
+    id: match.id,
+    sport: "football",
+    league: match.league?.name || "",
+    leagueLogo: match.league?.logo || "",
+    country: match.country?.name || "",
+
+    homeTeam: match.homeTeam?.name || "",
+    awayTeam: match.awayTeam?.name || "",
+
+    homeLogo: match.homeTeam?.logo || "",
+    awayLogo: match.awayTeam?.logo || "",
+
+    score: match.state?.score?.current || "0 - 0",
+    penalties: match.state?.score?.penalties || null,
+
+    minute: match.state?.clock ?? null,
+    status: match.state?.description || "Unknown",
+
+    date: match.date || "",
+    live: footballIsLive(match)
+  };
+}
+
+function sumScore(values) {
+  if (!Array.isArray(values)) return 0;
+
+  return values.reduce((total, value) => {
+    return total + (Number(value) || 0);
+  }, 0);
+}
+
+function formatNBAMatch(match) {
+  const score = match.state?.score || {};
+
+  const homeScore = sumScore(score.homeTeam);
+  const awayScore = sumScore(score.awayTeam);
+
+  return {
+    id: match.id,
+    sport: "nba",
+    league: match.league || "NBA",
+
+    homeTeam: match.homeTeam?.displayName ||
+      match.homeTeam?.name || "",
+
+    awayTeam: match.awayTeam?.displayName ||
+      match.awayTeam?.name || "",
+
+    homeAbbreviation: match.homeTeam?.abbreviation || "",
+    awayAbbreviation: match.awayTeam?.abbreviation || "",
+
+    homeLogo: match.homeTeam?.logo || "",
+    awayLogo: match.awayTeam?.logo || "",
+
+    homeScore,
+    awayScore,
+
+    period: match.state?.period ?? null,
+    clock: match.state?.clock ?? null,
+
+    status: match.state?.description || "Unknown",
+    date: match.date || "",
+
+    live: nbaIsLive(match)
+  };
+}
+
+// ==========================================
+// HIGHLIGHTLY - FOOTBALL
+// ==========================================
+
+async function getFootballMatches(date) {
+  const params = new URLSearchParams();
+
+  params.set("date", date);
+  params.set("timezone", "America/Port-au-Prince");
+  params.set("limit", "100");
+
+  const data = await highlightlyFetch(
+    `/football/matches?${params.toString()}`
+  );
+
+  const matches = getFootballMatches(data);
+
+  return {
+    available: true,
+    total: matches.length,
+    matches: matches.map(formatFootballMatch),
+    plan: data.plan || null
+  };
+}
+
+// ==========================================
+// HIGHLIGHTLY - NBA
+// ==========================================
+
+async function getNBAMatches(date) {
+  const params = new URLSearchParams();
+
+  params.set("league", "NBA");
+  params.set("date", date);
+  params.set("limit", "100");
+
+  const data = await highlightlyFetch(
+    `/nba/matches?${params.toString()}`
+  );
+
+  const matches = getNBAMatches(data);
+
+  return {
+    available: true,
+    total: matches.length,
+    matches: matches.map(formatNBAMatch),
+    plan: data.plan || null
+  };
+}
+
+// ==========================================
+// SPORTS DATA - CACHE
+// ==========================================
+
+async function getSportsData(date) {
+  const cached = sportsCache.get(date);
+
+  if (
+    cached &&
+    Date.now() - cached.time < SPORTS_CACHE_TIME
+  ) {
+    return cached.data;
+  }
+
+  const results = await Promise.allSettled([
+    getNBAMatches(date),
+    getFootballMatches(date)
+  ]);
+
+  const nba = results[0].status === "fulfilled"
+    ? results[0].value
+    : {
+        available: false,
+        error: results[0].reason?.message ||
+          "NBA indisponible.",
+        matches: []
+      };
+
+  const football = results[1].status === "fulfilled"
+    ? results[1].value
+    : {
+        available: false,
+        error: results[1].reason?.message ||
+          "Football indisponible.",
+        matches: []
+      };
+
+  const output = {
+    status: "success",
+    date,
+    updatedAt: new Date().toISOString(),
+    refreshAfter: 60,
+    nba,
+    football
+  };
+
+  sportsCache.set(date, {
+    time: Date.now(),
+    data: output
+  });
+
+  return output;
+}
+
+// ==========================================
 // ROUTE PRINCIPALE
 // ==========================================
 
@@ -201,16 +452,23 @@ app.get("/", (req, res) => {
   res.json({
     name: "ZANTHOR FLIX ULTRA",
     status: "online",
-    version: "4.0.0",
+    version: "4.1.0",
+
     services: [
       "TMDB",
-      "Internet Archive"
+      "Internet Archive",
+      "Highlightly NBA",
+      "Highlightly Football"
     ],
+
     routes: {
       catalog: "/api/catalog",
       search: "/api/search?q=batman",
       archive: "/api/archive/search?q=film",
       playback: "/api/playback/movie/ID",
+      sportsHealth: "/api/sports/health",
+      sportsLive: "/api/sports/live",
+      sportsToday: "/api/sports/today",
       health: "/api/health"
     }
   });
@@ -224,10 +482,111 @@ app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
     server: "ZANTHOR FLIX ULTRA",
-    version: "4.0.0",
+    version: "4.1.0",
     tmdb: Boolean(process.env.TMDB_TOKEN),
-    archive: "available"
+    archive: "available",
+    highlightly: Boolean(HIGHLIGHTLY_KEY)
   });
+});
+
+// ==========================================
+// SPORTS HEALTH
+// ==========================================
+
+app.get("/api/sports/health", (req, res) => {
+  res.json({
+    highlightly: Boolean(HIGHLIGHTLY_KEY),
+    nba: Boolean(HIGHLIGHTLY_KEY),
+    football: Boolean(HIGHLIGHTLY_KEY),
+    status: HIGHLIGHTLY_KEY
+      ? "configured"
+      : "missing_key"
+  });
+});
+
+// ==========================================
+// SPORTS - MATCHES DU JOUR
+// ==========================================
+
+app.get("/api/sports/today", async (req, res) => {
+  try {
+    const date = req.query.date
+      ? String(req.query.date)
+      : getHaitiDate();
+
+    if (!validDate(date)) {
+      return res.status(400).json({
+        error: "Date invalide. Format attendu : YYYY-MM-DD."
+      });
+    }
+
+    const data = await getSportsData(date);
+
+    res.json(data);
+
+  } catch (error) {
+    console.error("Sports today error:", error);
+
+    res.status(500).json({
+      status: "error",
+      error: "Impossible de charger les matchs."
+    });
+  }
+});
+
+// ==========================================
+// SPORTS - MATCHS EN DIRECT
+// ==========================================
+
+app.get("/api/sports/live", async (req, res) => {
+  try {
+    const date = req.query.date
+      ? String(req.query.date)
+      : getHaitiDate();
+
+    if (!validDate(date)) {
+      return res.status(400).json({
+        error: "Date invalide. Format attendu : YYYY-MM-DD."
+      });
+    }
+
+    const data = await getSportsData(date);
+
+    const nbaMatches = data.nba.available
+      ? data.nba.matches.filter(match => match.live)
+      : [];
+
+    const footballMatches = data.football.available
+      ? data.football.matches.filter(match => match.live)
+      : [];
+
+    res.json({
+      status: "success",
+      date,
+      updatedAt: data.updatedAt,
+      refreshAfter: 60,
+
+      nba: {
+        available: data.nba.available,
+        total: nbaMatches.length,
+        matches: nbaMatches
+      },
+
+      football: {
+        available: data.football.available,
+        total: footballMatches.length,
+        matches: footballMatches
+      }
+    });
+
+  } catch (error) {
+    console.error("Sports live error:", error);
+
+    res.status(500).json({
+      status: "error",
+      error: "Impossible de charger les matchs en direct."
+    });
+  }
 });
 
 // ==========================================
@@ -351,22 +710,44 @@ app.get("/api/series/popular", async (req, res) => {
 app.get("/api/search", async (req, res) => {
   try {
     const query = String(req.query.q || "").trim();
+    const page = getPage(req.query.page);
 
-    if (!query) {
+    if (query.length < 2 || query.length > 100) {
       return res.status(400).json({
-        error: "Entre un titre à rechercher."
+        error: "Entre un titre entre 2 et 100 caractères."
       });
     }
 
     const data = await tmdb(
-      `/search/multi?query=${encodeURIComponent(query)}&language=fr-FR`
+      `/search/multi?query=${encodeURIComponent(query)}` +
+      `&language=fr-FR&page=${page}&include_adult=false`
     );
 
-    res.json(data);
+    const results = (data.results || [])
+      .filter(item =>
+        item.media_type === "movie" ||
+        item.media_type === "tv"
+      )
+      .map(item => ({
+        ...item,
+        category: item.media_type === "movie"
+          ? "films"
+          : "series"
+      }));
+
+    res.json({
+      query,
+      page,
+      total_pages: data.total_pages || 0,
+      total_results: results.length,
+      results
+    });
 
   } catch (error) {
+    console.error("TMDB Search Error:", error);
+
     res.status(500).json({
-      error: error.message
+      error: "Impossible d'effectuer la recherche TMDB."
     });
   }
 });
@@ -416,55 +797,6 @@ app.get("/api/archive/search", async (req, res) => {
 
     res.status(500).json({
       error: "Recherche Internet Archive indisponible."
-    });
-  }
-});
-
-// ==========================================
-// RECHERCHE TMDB - FILMS ET SERIES
-// ==========================================
-
-app.get("/api/search", async (req, res) => {
-  try {
-    const query = String(req.query.q || "").trim();
-    const page = getPage(req.query.page);
-
-    if (query.length < 2 || query.length > 100) {
-      return res.status(400).json({
-        error: "Entre un titre entre 2 et 100 caractères."
-      });
-    }
-
-    const data = await tmdb(
-      `/search/multi?query=${encodeURIComponent(query)}` +
-      `&language=fr-FR&page=${page}&include_adult=false`
-    );
-
-    const results = (data.results || [])
-      .filter(item =>
-        item.media_type === "movie" ||
-        item.media_type === "tv"
-      )
-      .map(item => ({
-        ...item,
-        category: item.media_type === "movie"
-          ? "films"
-          : "series"
-      }));
-
-    res.json({
-      query,
-      page,
-      total_pages: data.total_pages || 0,
-      total_results: results.length,
-      results
-    });
-
-  } catch (error) {
-    console.error("TMDB Search Error:", error);
-
-    res.status(500).json({
-      error: "Impossible d'effectuer la recherche TMDB."
     });
   }
 });
@@ -583,16 +915,6 @@ app.get("/api/:type/:id/videos", async (req, res) => {
     });
   }
 });
-// ==========================================
-// HIGHLIGHTLY HEALTH
-// ==========================================
-
-app.get("/api/sports/health", (req, res) => {
-  res.json({
-    highlightly: Boolean(process.env.HIGHLIGHTLY_API_KEY),
-    status: "configured"
-  });
-});
 
 // ==========================================
 // ROUTE INCONNUE
@@ -622,11 +944,24 @@ app.use((error, req, res, next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
-  console.log("ZANTHOR FLIX ULTRA 4.0 ONLINE");
+  console.log("ZANTHOR FLIX ULTRA 4.1 ONLINE");
   console.log("================================");
+
   console.log(`Port: ${PORT}`);
   console.log("TMDB:", process.env.TMDB_TOKEN ? "READY" : "MISSING");
   console.log("Internet Archive: READY");
+
+  console.log(
+    "Highlightly:",
+    HIGHLIGHTLY_KEY ? "READY" : "MISSING"
+  );
+
   console.log("Catalogue: /api/catalog");
+  console.log("Search: /api/search");
   console.log("Playback: /api/playback/movie/ID");
+  console.log("Sports Health: /api/sports/health");
+  console.log("Sports Today: /api/sports/today");
+  console.log("Sports Live: /api/sports/live");
+
+  console.log("================================");
 });
