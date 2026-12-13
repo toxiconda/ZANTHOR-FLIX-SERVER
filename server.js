@@ -1498,6 +1498,85 @@ app.get("/api/archive/:identifier", async (req, res) => {
 });
 
 // ==========================================
+// ANIMEDOC - TEST DE CONNEXION
+// ==========================================
+
+app.get("/api/test-animedoc", async (req, res) => {
+  try {
+    const apiKey = process.env.ANIMEDOC_API_KEY;
+    const testToken = process.env.ANIMEDOC_TEST_TOKEN;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        available: false,
+        message: "ANIMEDOC_API_KEY manquante sur Render."
+      });
+    }
+
+    if (!testToken ||
+        req.headers["x-test-token"] !== testToken) {
+      return res.status(401).json({
+        available: false,
+        message: "Accès non autorisé."
+      });
+    }
+
+    const keyword = String(req.query.q || "naruto").trim();
+
+    if (keyword.length < 2 || keyword.length > 80) {
+      return res.status(400).json({
+        available: false,
+        message: "Mot-clé invalide."
+      });
+    }
+
+    const response = await fetch(
+      "https://api.animedoc.cloud/api/v2/anime/search/",
+      {
+        method: "POST",
+        headers: {
+          "X-API-Key": apiKey,
+          "Content-Type": "application/json",
+          "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3"
+        },
+        body: JSON.stringify({
+          keyword: keyword,
+          page: 1,
+          perPage: 15
+        }),
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+
+    const raw = await response.text();
+
+    let data;
+
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      data = { response: raw.slice(0, 2000) };
+    }
+
+    return res.status(200).json({
+      available: response.ok,
+      httpStatus: response.status,
+      keyword: keyword,
+      result: data
+    });
+
+  } catch (error) {
+    console.error("AnimeDoc test error:", error.message);
+
+    return res.status(500).json({
+      available: false,
+      message: "Erreur pendant le test AnimeDoc.",
+      details: error.message
+    });
+  }
+});
+
+// ==========================================
 // ROUTE INCONNUE
 // ==========================================
 
