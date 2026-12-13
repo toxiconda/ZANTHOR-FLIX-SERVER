@@ -801,8 +801,9 @@ app.get("/api/archive/search", async (req, res) => {
   }
 });
 
+
 // ==========================================
-// PLAYBACK - FILM OU SERIE
+// PLAYBACK - TMDB + INTERNET ARCHIVE
 // ==========================================
 
 app.get("/api/playback/:type/:id", async (req, res) => {
@@ -812,38 +813,75 @@ app.get("/api/playback/:type/:id", async (req, res) => {
     if (!["movie", "tv"].includes(type)) {
       return res.status(400).json({
         available: false,
-        error: "Type de contenu invalide."
+        message: "Type de contenu invalide."
       });
     }
 
     if (!/^\d+$/.test(id)) {
       return res.status(400).json({
         available: false,
-        error: "Identifiant invalide."
+        message: "Identifiant invalide."
       });
     }
 
+    // 1. RECUPERER LES INFORMATIONS TMDB
     const details = await tmdb(
       `/${type}/${id}?language=fr-FR`
     );
 
-    const title = details.title || details.name || "";
+    const titles = [
+      details.title,
+      details.original_title,
+      details.name,
+      details.original_name
+    ].filter(Boolean);
 
-    if (!title) {
+    if (titles.length === 0) {
       return res.status(404).json({
         available: false,
-        error: "Titre introuvable."
+        message: "Titre introuvable sur TMDB."
       });
     }
 
-    const expectedTitle = normalizeTitle(title);
-    const docs = await searchArchive(title, 15);
+    // 2. PREPARER LES TITRES
+    const expectedTitles = new Set(
+      titles.map(normalizeTitle)
+    );
 
-    for (const candidate of docs) {
-      if (
-        normalizeTitle(candidate.title || "") !==
-        expectedTitle
-      ) {
+    // 3. CHERCHER SUR INTERNET ARCHIVE
+    const allDocs = [];
+    const seen = new Set();
+
+    for (const title of titles) {
+      try {
+        const docs = await searchArchive(title, 15);
+
+        for (const doc of docs) {
+          if (
+            doc.identifier &&
+            !seen.has(doc.identifier)
+          ) {
+            seen.add(doc.identifier);
+            allDocs.push(doc);
+          }
+        }
+      } catch (searchError) {
+        console.error(
+          "Archive search error:",
+          title,
+          searchError.message
+        );
+      }
+    }
+
+    // 4. VERIFIER LES TITRES ET LES LICENCES
+    for (const candidate of allDocs) {
+
+      const archiveTitle = normalizeTitle(
+        candidate.title || ""
+      );
+
+      if (!expectedTitles.has(archiveTitle)) {
         continue;
       }
 
@@ -851,33 +889,44 @@ app.get("/api/playback/:type/:id", async (req, res) => {
         candidate.identifier
       );
 
-      if (!item) continue;
+      if (!item) {
+        continue;
+      }
 
+      // 5. VIDEO AUTORISEE TROUVEE
       return res.json({
         available: true,
         type,
         id,
-        title,
+        title: details.title || details.name || "",
+        originalTitle:
+          details.original_title ||
+          details.original_name ||
+          "",
         videoUrl: item.videoUrl,
         downloadUrl: item.downloadUrl,
         license: item.license,
-        sourcePage: item.sourcePage
+        sourcePage: item.sourcePage,
+        source: "Internet Archive"
       });
     }
 
+    // 6. AUCUNE VIDEO COMPATIBLE
     return res.status(404).json({
       available: false,
-      title,
+      title: details.title || details.name || "",
+      searchedTitles: titles,
+      checkedItems: allDocs.length,
       message:
-        "Aucune vidéo correspondante avec une licence compatible n'a été trouvée."
+        "Aucune vidéo correspondante avec une licence compatible n'a été trouvée sur Internet Archive."
     });
 
   } catch (error) {
     console.error("Playback error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       available: false,
-      error: "Impossible de rechercher une vidéo.",
+      message: "Erreur pendant la recherche vidéo.",
       details: error.message
     });
   }
