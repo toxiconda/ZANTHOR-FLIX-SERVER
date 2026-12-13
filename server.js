@@ -966,14 +966,16 @@ app.get("/api/:type/:id/videos", async (req, res) => {
 });
 
 // ==========================================
-// LEGAL WATCH PROVIDERS
-// TMDB - PLATFORMS WHERE MOVIES ARE AVAILABLE
-// ==========================================
+
+/* ==========================================
+   ZANTHOR FLIX ULTRA
+   MULTI-COUNTRY WATCH PROVIDERS
+   HAITI + USA + CANADA + FRANCE + BELGIUM
+========================================== */
 
 app.get("/api/watch-providers/:type/:id", async (req, res) => {
   try {
     const { type, id } = req.params;
-    const region = String(req.query.region || "HT").toUpperCase();
 
     if (!["movie", "tv"].includes(type)) {
       return res.status(400).json({
@@ -989,39 +991,64 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
       });
     }
 
-    if (!/^[A-Z]{2}$/.test(region)) {
-      return res.status(400).json({
-        available: false,
-        message: "Code pays invalide."
-      });
-    }
+    const countries = [
+      { code: "HT", name: "Haiti" },
+      { code: "US", name: "United States" },
+      { code: "CA", name: "Canada" },
+      { code: "FR", name: "France" },
+      { code: "BE", name: "Belgium" }
+    ];
 
     const data = await tmdb(
       `/${type}/${id}/watch/providers`
     );
 
-    const country = data.results?.[region];
+    const results = data.results || {};
+    const platforms = [];
 
-    if (!country) {
-      return res.json({
-        available: false,
-        title: "Aucune plateforme trouvée",
-        region,
-        message: "Aucun fournisseur légal référencé pour ce pays."
-      });
+    for (const country of countries) {
+      const info = results[country.code];
+
+      if (!info) continue;
+
+      const providers = [
+        ...(info.flatrate || []).map(p => ({
+          ...p,
+          availability: "stream"
+        })),
+        ...(info.rent || []).map(p => ({
+          ...p,
+          availability: "rent"
+        })),
+        ...(info.buy || []).map(p => ({
+          ...p,
+          availability: "buy"
+        }))
+      ];
+
+      if (providers.length > 0) {
+        platforms.push({
+          country: country.name,
+          region: country.code,
+          link: info.link || null,
+          providers: providers
+        });
+      }
     }
 
     return res.json({
-      available: true,
-      region,
-      link: country.link || null,
-      flatrate: country.flatrate || [],
-      rent: country.rent || [],
-      buy: country.buy || []
-            });
+      available: platforms.length > 0,
+      title: "Legal Watch Providers",
+      searchedCountries: countries.map(c => c.code),
+      totalCountries: platforms.length,
+      platforms: platforms,
+      message: platforms.length > 0
+        ? "Plateformes trouvées."
+        : "Aucune plateforme référencée dans les pays recherchés."
+    });
 
   } catch (error) {
-    console.error("WATCH PROVIDERS ERROR:", error);
+    console.error("MULTI PROVIDERS ERROR:", error);
 
     return res.status(500).json({
       available: false,
@@ -1029,6 +1056,7 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
     });
   }
 });
+
 
 // ==========================================
 // ROUTE INCONNUE
