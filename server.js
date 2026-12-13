@@ -1639,7 +1639,9 @@ placeholder="Entre ton ANIMEDOC_TEST_TOKEN">
 placeholder="Nom de l'anime">
 
 <button onclick="testAnime()">TESTER ANIMEDOC</button>
-
+<button onclick="testAnimeDetail()">
+  TESTER DÉTAIL ANIME
+</button>
 <pre id="result">En attente du test...</pre>
 
 <script>
@@ -1673,6 +1675,44 @@ async function testAnime() {
     output.textContent = "Erreur : " + error.message;
   }
 }
+
+async function testAnimeDetail() {
+  const token = document.getElementById("token").value.trim();
+
+  const detailPath = prompt(
+    "Entre le detailPath de l'anime :"
+  );
+
+  if (!detailPath) return;
+
+  const resultBox = document.getElementById("result");
+
+  resultBox.textContent = "Chargement...";
+
+  try {
+    const response = await fetch(
+      "/api/test-animedoc-detail?detailPath=" +
+      encodeURIComponent(detailPath),
+      {
+        headers: {
+          "x-test-token": token
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    resultBox.textContent = JSON.stringify(
+      data,
+      null,
+      2
+    );
+
+  } catch (error) {
+    resultBox.textContent = error.message;
+  }
+}
+
 </script>
 </body>
 </html>
