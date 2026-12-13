@@ -1138,16 +1138,6 @@ app.get("/api/streaming/:type/:id", async (req, res) => {
 });
 
 // ==========================================
-// ROUTE INCONNUE
-// ==========================================
-
-app.use((req, res) => {
-  res.status(404).json({
-    error: "Route introuvable."
-  });
-});
-
-// ==========================================
 // INTERNET ARCHIVE DIRECT PLAYBACK
 // ==========================================
 
@@ -1212,6 +1202,15 @@ app.get("/api/archive/:identifier", async (req, res) => {
       message: "Impossible de récupérer la vidéo."
     });
   }
+});
+// ==========================================
+// ROUTE INCONNUE
+// ==========================================
+
+app.use((req, res) => {
+  res.status(404).json({
+    error: "Route introuvable."
+  });
 });
 
 // ==========================================
