@@ -1513,13 +1513,14 @@ app.get("/api/test-animedoc", async (req, res) => {
       });
     }
 
-    if (!testToken ||
-        req.headers["x-test-token"] !== testToken) {
-      return res.status(401).json({
-        available: false,
-        message: "Accès non autorisé."
-      });
-    }
+    const receivedToken = String(
+  req.headers["x-test-token"] || ""
+).trim();
+
+if (
+  !testToken ||
+  receivedToken !== String(testToken).trim()
+) {
 
     const keyword = String(req.query.q || "naruto").trim();
 
