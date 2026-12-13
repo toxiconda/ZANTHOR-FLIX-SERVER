@@ -1,7 +1,8 @@
 
 /* ==========================================
-   ZANTHOR FLIX ULTRA 4.2
+   ZANTHOR FLIX ULTRA 4.3
    TMDB + INTERNET ARCHIVE
+   MOVIES + SERIES + EPISODES
    HIGHLIGHTLY NBA + FOOTBALL LIVE
    STREAMING AVAILABILITY
    NODE.JS + EXPRESS + RENDER
@@ -41,7 +42,7 @@ async function fetchJSON(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: {
-      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.2",
+      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3",
       ...(options.headers || {})
     },
     signal: AbortSignal.timeout(60000)
@@ -183,6 +184,7 @@ async function getArchiveItem(identifier) {
       id: "TheGeneral",
       title: "The General",
       year: "1927",
+      description: "",
       license: "http://creativecommons.org/licenses/publicdomain/",
       duration: "4039.15",
       videoUrl:
@@ -216,7 +218,10 @@ async function getArchiveItem(identifier) {
     id: identifier,
     title: metadata.title || identifier,
     year: metadata.year || "",
-    description: metadata.description || "",
+    description:
+      typeof metadata.description === "string"
+        ? metadata.description
+        : "",
     creator: metadata.creator || "",
     license,
     duration: video.length || "",
@@ -228,7 +233,7 @@ async function getArchiveItem(identifier) {
 }
 
 // ==========================================
-// INTERNET ARCHIVE - RECHERCHE
+// INTERNET ARCHIVE - RECHERCHE FILMS
 // ==========================================
 
 async function searchArchive(title, limit = 10) {
@@ -254,6 +259,98 @@ async function searchArchive(title, limit = 10) {
   const data = await fetchJSON(url);
 
   return data.response?.docs || [];
+}
+
+// ==========================================
+// INTERNET ARCHIVE - RECHERCHE EPISODES
+// ==========================================
+
+async function searchArchiveEpisode(
+  showTitle,
+  episodeTitle,
+  season,
+  episode,
+  limit = 20
+) {
+  const pad = value => String(value).padStart(2, "0");
+
+  const queries = [
+    episodeTitle,
+    `${showTitle} S${pad(season)}E${pad(episode)}`,
+    `${showTitle} Season ${season} Episode ${episode}`,
+    `${showTitle} ${season}x${episode}`
+  ].filter(Boolean);
+
+  const results = [];
+  const seen = new Set();
+
+  for (const title of queries) {
+    try {
+      const docs = await searchArchive(title, limit);
+
+      for (const doc of docs) {
+        if (
+          doc.identifier &&
+          !seen.has(doc.identifier)
+        ) {
+          seen.add(doc.identifier);
+          results.push(doc);
+        }
+      }
+    } catch (error) {
+      console.error(
+        "Archive episode search:",
+        title,
+        error.message
+      );
+    }
+  }
+
+  return results;
+}
+
+// ==========================================
+// VERIFICATION CORRESPONDANCE EPISODE
+// ==========================================
+
+function isEpisodeMatch(
+  item,
+  showTitle,
+  episodeTitle,
+  season,
+  episode
+) {
+  const title = normalizeTitle(item.title || "");
+  const description = normalizeTitle(item.description || "");
+
+  const episodeName = normalizeTitle(episodeTitle);
+  const showName = normalizeTitle(showTitle);
+
+  const pad = value => String(value).padStart(2, "0");
+
+  const patterns = [
+    `s${pad(season)}e${pad(episode)}`,
+    `season${season}episode${episode}`,
+    `${season}x${episode}`
+  ];
+
+  const text = `${title} ${description}`;
+
+  const episodeTitleMatch =
+    episodeName.length >= 3 &&
+    text.includes(episodeName);
+
+  const episodeNumberMatch =
+    patterns.some(pattern => text.includes(pattern));
+
+  const showTitleMatch =
+    showName.length >= 3 &&
+    text.includes(showName);
+
+  return (
+    episodeTitleMatch ||
+    (showTitleMatch && episodeNumberMatch)
+  );
 }
 
 // ==========================================
@@ -317,19 +414,14 @@ function formatFootballMatch(match) {
     league: match.league?.name || "",
     leagueLogo: match.league?.logo || "",
     country: match.country?.name || "",
-
     homeTeam: match.homeTeam?.name || "",
     awayTeam: match.awayTeam?.name || "",
-
     homeLogo: match.homeTeam?.logo || "",
     awayLogo: match.awayTeam?.logo || "",
-
     score: match.state?.score?.current || "0 - 0",
     penalties: match.state?.score?.penalties || null,
-
     minute: match.state?.clock ?? null,
     status: match.state?.description || "Unknown",
-
     date: match.date || "",
     live: footballIsLive(match)
   };
@@ -353,30 +445,22 @@ function formatNBAMatch(match) {
     id: match.id,
     sport: "nba",
     league: match.league || "NBA",
-
     homeTeam:
       match.homeTeam?.displayName ||
       match.homeTeam?.name || "",
-
     awayTeam:
       match.awayTeam?.displayName ||
       match.awayTeam?.name || "",
-
     homeAbbreviation: match.homeTeam?.abbreviation || "",
     awayAbbreviation: match.awayTeam?.abbreviation || "",
-
     homeLogo: match.homeTeam?.logo || "",
     awayLogo: match.awayTeam?.logo || "",
-
     homeScore,
     awayScore,
-
     period: match.state?.period ?? null,
     clock: match.state?.clock ?? null,
-
     status: match.state?.description || "Unknown",
     date: match.date || "",
-
     live: nbaIsLive(match)
   };
 }
@@ -491,11 +575,12 @@ app.get("/", (req, res) => {
   res.json({
     name: "ZANTHOR FLIX ULTRA",
     status: "online",
-    version: "4.2.0",
+    version: "4.3.0",
 
     services: [
       "TMDB",
       "Internet Archive",
+      "Series and Episodes Search",
       "Highlightly NBA",
       "Highlightly Football",
       "Streaming Availability"
@@ -507,6 +592,7 @@ app.get("/", (req, res) => {
       archiveSearch: "/api/archive/search?q=film",
       archivePlayback: "/api/archive/TheGeneral",
       playback: "/api/playback/movie/ID",
+      episodePlayback: "/api/playback/tv/30984/1/1",
       sportsHealth: "/api/sports/health",
       sportsLive: "/api/sports/live",
       sportsToday: "/api/sports/today",
@@ -523,7 +609,7 @@ app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
     server: "ZANTHOR FLIX ULTRA",
-    version: "4.2.0",
+    version: "4.3.0",
     tmdb: Boolean(process.env.TMDB_TOKEN),
     archive: "available",
     highlightly: Boolean(HIGHLIGHTLY_KEY)
@@ -560,7 +646,6 @@ app.get("/api/sports/today", async (req, res) => {
     }
 
     const data = await getSportsData(date);
-
     res.json(data);
 
   } catch (error) {
@@ -831,7 +916,121 @@ app.get("/api/archive/search", async (req, res) => {
 });
 
 // ==========================================
+// PLAYBACK - SERIE / EPISODE
+// IMPORTANT : ROUTE AVANT PLAYBACK GENERAL
+// ==========================================
+
+app.get(
+  "/api/playback/tv/:id/:season/:episode",
+  async (req, res) => {
+    try {
+      const { id, season, episode } = req.params;
+
+      if (
+        !/^\d+$/.test(id) ||
+        !/^\d+$/.test(season) ||
+        !/^\d+$/.test(episode) ||
+        Number(season) < 1 ||
+        Number(episode) < 1
+      ) {
+        return res.status(400).json({
+          available: false,
+          message: "Identifiant, saison ou épisode invalide."
+        });
+      }
+
+      const show = await tmdb(
+        `/tv/${id}?language=fr-FR`
+      );
+
+      const episodeData = await tmdb(
+        `/tv/${id}/season/${season}/episode/${episode}?language=fr-FR`
+      );
+
+      const showTitle =
+        show.name || show.original_name || "";
+
+      const episodeTitle =
+        episodeData.name || "";
+
+      if (!showTitle || !episodeTitle) {
+        return res.status(404).json({
+          available: false,
+          message: "Série ou épisode introuvable sur TMDB."
+        });
+      }
+
+      const candidates = await searchArchiveEpisode(
+        showTitle,
+        episodeTitle,
+        season,
+        episode,
+        20
+      );
+
+      for (const candidate of candidates) {
+        const item = await getArchiveItem(
+          candidate.identifier
+        );
+
+        if (!item || !item.videoUrl) {
+          continue;
+        }
+
+        if (!isEpisodeMatch(
+          item,
+          showTitle,
+          episodeTitle,
+          season,
+          episode
+        )) {
+          continue;
+        }
+
+        return res.json({
+          available: true,
+          type: "tv",
+          id,
+          series: showTitle,
+          season: Number(season),
+          episode: Number(episode),
+          episodeTitle,
+          videoUrl: item.videoUrl,
+          downloadUrl: item.downloadUrl,
+          license: item.license,
+          sourcePage: item.sourcePage,
+          source: "Internet Archive"
+        });
+      }
+
+      return res.status(404).json({
+        available: false,
+        series: showTitle,
+        season: Number(season),
+        episode: Number(episode),
+        episodeTitle,
+        checkedItems: candidates.length,
+        message:
+          "Aucun épisode correspondant avec une licence compatible n'a été trouvé."
+      });
+
+    } catch (error) {
+      console.error(
+        "Episode playback error:",
+        error.stack || error.message
+      );
+
+      return res.status(500).json({
+        available: false,
+        message: "Erreur pendant la recherche de l'épisode."
+      });
+    }
+  }
+);
+
+// ==========================================
 // PLAYBACK - TMDB + INTERNET ARCHIVE
+// FILMS ET RECHERCHE GENERALE
 // ==========================================
 
 app.get("/api/playback/:type/:id", async (req, res) => {
@@ -1226,7 +1425,7 @@ app.use((error, req, res, next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
-  console.log("ZANTHOR FLIX ULTRA 4.2 ONLINE");
+  console.log("ZANTHOR FLIX ULTRA 4.3 ONLINE");
   console.log("================================");
 
   console.log(`Port: ${PORT}`);
@@ -1247,7 +1446,9 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("Search: /api/search");
   console.log("Archive Search: /api/archive/search?q=film");
   console.log("Archive: /api/archive/TheGeneral");
-  console.log("Playback: /api/playback/movie/ID");
+  console.log("Movie Playback: /api/playback/movie/ID");
+  console.log("TV Playback: /api/playback/tv/ID");
+  console.log("Episode Playback: /api/playback/tv/ID/SEASON/EPISODE");
   console.log("Sports Health: /api/sports/health");
   console.log("Sports Today: /api/sports/today");
   console.log("Sports Live: /api/sports/live");
