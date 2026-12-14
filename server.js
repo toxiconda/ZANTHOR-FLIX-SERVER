@@ -1,10 +1,11 @@
 
 /* ==========================================
-   ZANTHOR FLIX ULTRA 4.3
+   ZANTHOR FLIX ULTRA 4.3.0
    TMDB + INTERNET ARCHIVE
    SERIES + EPISODES
-   HIGHLIGHTLY NBA + FOOTBALL LIVE
+   HIGHLIGHTLY NBA + FOOTBALL
    STREAMING AVAILABILITY
+   ANIMEDOC ANIME
    NODE.JS + EXPRESS + RENDER
 ========================================== */
 
@@ -23,6 +24,7 @@ app.use(express.json({ limit: "1mb" }));
 const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
 const SPORTS_URL = "https://sports.highlightly.net";
+const ANIMEDOC_URL = "https://api.animedoc.cloud/api/v2/anime";
 
 const HIGHLIGHTLY_KEY =
   process.env.HIGHLIGHTLY_API_KEY || "";
@@ -45,7 +47,7 @@ async function fetchJSON(url, options = {}) {
       "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3",
       ...(options.headers || {})
     },
-    signal: AbortSignal.timeout(60000)
+    signal: options.signal || AbortSignal.timeout(60000)
   });
 
   if (!response.ok) {
@@ -215,11 +217,7 @@ async function getArchiveItem(identifier) {
     return null;
   }
 
-  const videoUrl = archiveFileURL(
-    identifier,
-    video.name,
-    data
-  );
+  const videoUrl = archiveFileURL(identifier, video.name, data);
 
   return {
     id: identifier,
@@ -273,7 +271,6 @@ async function searchArchive(title, limit = 10) {
 
 // ==========================================
 // INTERNET ARCHIVE - RECHERCHE VIDEO
-// TITRE + DESCRIPTION + SUJET
 // ==========================================
 
 async function searchArchiveVideos(term, limit = 20) {
@@ -622,6 +619,30 @@ async function getSportsData(date) {
 }
 
 // ==========================================
+// ANIMEDOC - CONFIGURATION
+// ==========================================
+
+async function animeDocFetch(endpoint, options = {}) {
+  const apiKey = process.env.ANIMEDOC_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("ANIMEDOC_API_KEY manquante sur Render.");
+  }
+
+  return fetchJSON(
+    `${ANIMEDOC_URL}${endpoint}`,
+    {
+      ...options,
+      headers: {
+        "X-API-Key": apiKey,
+        "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3",
+        ...(options.headers || {})
+      }
+    }
+  );
+}
+
+// ==========================================
 // ROUTE PRINCIPALE
 // ==========================================
 
@@ -631,26 +652,37 @@ app.get("/", (req, res) => {
     status: "online",
     version: "4.3.0",
 
+    animedoc: Boolean(process.env.ANIMEDOC_API_KEY),
+
     services: [
       "TMDB",
       "Internet Archive",
       "Series Episodes",
       "Highlightly NBA",
       "Highlightly Football",
-      "Streaming Availability"
+      "Streaming Availability",
+      "AnimeDoc Anime"
     ],
 
     routes: {
       catalog: "/api/catalog",
       search: "/api/search?q=batman",
+
       archiveSearch: "/api/archive/search?q=film",
       archivePlayback: "/api/archive/TheGeneral",
+
       moviePlayback: "/api/playback/movie/ID",
       seriesPlayback: "/api/playback/tv/ID",
       episodePlayback: "/api/playback/tv/ID/SEASON/EPISODE",
+
+      animeSearch: "/api/animedoc/search?q=naruto",
+      animeDetail: "/api/animedoc/detail?detailPath=DETAIL_PATH",
+      animeSources: "/api/animedoc/media-sources",
+
       sportsHealth: "/api/sports/health",
       sportsLive: "/api/sports/live",
       sportsToday: "/api/sports/today",
+
       health: "/api/health"
     }
   });
@@ -665,9 +697,12 @@ app.get("/api/health", (req, res) => {
     status: "online",
     server: "ZANTHOR FLIX ULTRA",
     version: "4.3.0",
+
     tmdb: Boolean(process.env.TMDB_TOKEN),
     archive: "available",
-    highlightly: Boolean(HIGHLIGHTLY_KEY)
+    highlightly: Boolean(HIGHLIGHTLY_KEY),
+    animedoc: Boolean(process.env.ANIMEDOC_API_KEY),
+    streaming: Boolean(process.env.STREAMING_API_KEY)
   });
 });
 
@@ -1018,7 +1053,6 @@ app.get("/api/archive/search", async (req, res) => {
 
 // ==========================================
 // PLAYBACK EPISODE - TMDB + ARCHIVE
-// IMPORTANT: ROUTE EPISODE AVANT ROUTE GENERALE
 // ==========================================
 
 app.get(
@@ -1498,9 +1532,140 @@ app.get("/api/archive/:identifier", async (req, res) => {
 });
 
 // ==========================================
-// ANIMEDOC - TEST DE CONNEXION
+// ANIMEDOC - RECHERCHE ANIME
 // ==========================================
 
+app.get("/api/animedoc/search", async (req, res) => {
+  try {
+    const keyword = String(req.query.q || "").trim();
+    const page = getPage(req.query.page);
+
+    const perPage = Math.min(
+      Math.max(Math.floor(Number(req.query.perPage) || 15), 1),
+      30
+    );
+
+    if (keyword.length < 2 || keyword.length > 80) {
+      return res.status(400).json({
+        available: false,
+        message: "Mot-clé invalide."
+      });
+    }
+
+    const data = await animeDocFetch("/search/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        keyword,
+        page,
+        perPage
+      })
+    });
+
+    if (data.code !== 0) {
+      return res.status(502).json({
+        available: false,
+        message: "AnimeDoc n'a pas pu effectuer la recherche.",
+        result: data
+      });
+    }
+
+    const items = Array.isArray(data.data?.items)
+      ? data.data.items.filter(item =>
+          item.isPornographic !== true
+        )
+      : [];
+
+    return res.json({
+      available: true,
+      query: keyword,
+      page,
+      pager: data.data?.pager || {},
+      total: items.length,
+      results: items,
+      source: "AnimeDoc"
+    });
+
+  } catch (error) {
+    console.error("AnimeDoc search:", error.message);
+
+    return res.status(500).json({
+      available: false,
+      message: "Erreur pendant la recherche AnimeDoc."
+    });
+  }
+});
+
+// ==========================================
+// ANIMEDOC - DETAILS ANIME
+// ==========================================
+
+app.get("/api/animedoc/detail", async (req, res) => {
+  try {
+    const detailPath = String(
+      req.query.detailPath || ""
+    ).trim();
+
+    if (
+      !detailPath ||
+      detailPath.length > 200 ||
+      !/^[a-zA-Z0-9_-]+$/.test(detailPath)
+    ) {
+      return res.status(400).json({
+        available: false,
+        message: "detailPath invalide."
+      });
+    }
+
+    const params = new URLSearchParams({
+      detailPath
+    });
+
+    const data = await animeDocFetch(
+      "/detail/?" + params.toString()
+    );
+
+    if (data.code !== 0 || !data.data?.subject) {
+      return res.status(404).json({
+        available: false,
+        message: "Détails de l'anime introuvables.",
+        result: data
+      });
+    }
+
+    if (data.data.subject.isPornographic === true) {
+      return res.status(403).json({
+        available: false,
+        message: "Contenu non disponible."
+      });
+    }
+
+    return res.json({
+      available: true,
+      subject: data.data.subject,
+      resource: data.data.resource || null,
+      metadata: data.data.metadata || null,
+      accessStrategy: data.data.accessStrategy || null,
+      adUnlockRequired: data.data.adUnlockRequired || false,
+      unlockEpisodeCount: data.data.unlockEpisodeCount || 0,
+      source: "AnimeDoc"
+    });
+
+  } catch (error) {
+    console.error("AnimeDoc detail:", error.message);
+
+    return res.status(500).json({
+      available: false,
+      message: "Erreur pendant le chargement des détails."
+    });
+  }
+});
+
+// ==========================================
+// ANIMEDOC - TEST DE CONNEXION
+// ==========================================
 
 app.get("/api/test-animedoc", async (req, res) => {
   try {
@@ -1540,7 +1705,7 @@ app.get("/api/test-animedoc", async (req, res) => {
     }
 
     const response = await fetch(
-      "https://api.animedoc.cloud/api/v2/anime/search/",
+      `${ANIMEDOC_URL}/search/`,
       {
         method: "POST",
         headers: {
@@ -1549,7 +1714,7 @@ app.get("/api/test-animedoc", async (req, res) => {
           "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3"
         },
         body: JSON.stringify({
-          keyword: keyword,
+          keyword,
           page: 1,
           perPage: 15
         }),
@@ -1572,7 +1737,7 @@ app.get("/api/test-animedoc", async (req, res) => {
     return res.status(response.ok ? 200 : response.status).json({
       available: response.ok,
       httpStatus: response.status,
-      keyword: keyword,
+      keyword,
       result: data
     });
 
@@ -1586,6 +1751,10 @@ app.get("/api/test-animedoc", async (req, res) => {
     });
   }
 });
+
+// ==========================================
+// ANIMEDOC - PAGE DE TEST
+// ==========================================
 
 app.get("/animedoc-test", (req, res) => {
   res.type("html").send(`
@@ -1642,6 +1811,7 @@ placeholder="Nom de l'anime">
 <button onclick="testAnimeDetail()">
   TESTER DÉTAIL ANIME
 </button>
+
 <pre id="result">En attente du test...</pre>
 
 <script>
@@ -1668,7 +1838,6 @@ async function testAnime() {
     );
 
     const data = await response.json();
-
     output.textContent = JSON.stringify(data, null, 2);
 
   } catch (error) {
@@ -1686,7 +1855,6 @@ async function testAnimeDetail() {
   if (!detailPath) return;
 
   const resultBox = document.getElementById("result");
-
   resultBox.textContent = "Chargement...";
 
   try {
@@ -1712,12 +1880,15 @@ async function testAnimeDetail() {
     resultBox.textContent = error.message;
   }
 }
-
 </script>
 </body>
 </html>
   `);
 });
+
+// ==========================================
+// ANIMEDOC - TEST DETAILS
+// ==========================================
 
 app.get("/api/test-animedoc-detail", async (req, res) => {
   try {
@@ -1761,11 +1932,11 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
     }
 
     const params = new URLSearchParams({
-      detailPath: detailPath
+      detailPath
     });
 
     const upstream = await fetch(
-      "https://api.animedoc.cloud/api/v2/anime/detail/?" + params,
+      `${ANIMEDOC_URL}/detail/?${params.toString()}`,
       {
         headers: {
           "X-API-Key": apiKey
@@ -1779,7 +1950,7 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
     return res.status(upstream.status).json({
       available: upstream.ok,
       httpStatus: upstream.status,
-      result: result
+      result
     });
 
   } catch (error) {
@@ -1793,22 +1964,12 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
   }
 });
 
-
-// =====================================================
+// ==========================================
 // ANIMEDOC - MEDIA SOURCES
-// =====================================================
+// ==========================================
 
 app.get("/api/animedoc/media-sources", async (req, res) => {
   try {
-    const apiKey = process.env.ANIMEDOC_API_KEY;
-
-    if (!apiKey) {
-      return res.status(500).json({
-        available: false,
-        message: "ANIMEDOC_API_KEY manquante."
-      });
-    }
-
     const subjectId = String(
       req.query.subjectId || ""
     ).trim();
@@ -1821,8 +1982,8 @@ app.get("/api/animedoc/media-sources", async (req, res) => {
     const ep = Number(req.query.ep ?? 0);
 
     if (
-      !subjectId ||
-      !detailPath ||
+      !/^\d{1,25}$/.test(subjectId) ||
+      !/^[a-zA-Z0-9_-]{1,200}$/.test(detailPath) ||
       !Number.isInteger(se) ||
       !Number.isInteger(ep) ||
       se < 0 ||
@@ -1841,27 +2002,44 @@ app.get("/api/animedoc/media-sources", async (req, res) => {
       ep: String(ep)
     });
 
-    const upstream = await fetch(
-      "https://api.animedoc.cloud/api/v2/anime/media-sources/?" +
-      params.toString(),
-      {
-        headers: {
-          "X-API-Key": apiKey
-        },
-        signal: AbortSignal.timeout(30000)
-      }
+    const data = await animeDocFetch(
+      "/media-sources/?" + params.toString()
     );
 
-    const data = await upstream.json();
+    if (data.code !== 0) {
+      return res.status(502).json({
+        available: false,
+        message: "Sources vidéo indisponibles.",
+        result: data
+      });
+    }
 
-    return res.status(upstream.status).json({
-      available: upstream.ok && data.code === 0,
-      result: data
+    const media = data.data || {};
+
+    const downloads = Array.isArray(media.downloads)
+      ? media.downloads.filter(item => item.vipLocked !== true)
+      : [];
+
+    return res.json({
+      available:
+        media.playable === true &&
+        media.hasResource === true &&
+        media.vipLocked !== true,
+
+      playable: media.playable === true,
+      hasResource: media.hasResource === true,
+      vipLocked: media.vipLocked === true,
+
+      resolved: media.resolved || null,
+      downloads,
+      captions: media.captions || [],
+
+      source: "AnimeDoc"
     });
 
   } catch (error) {
     console.error(
-      "AnimeDoc media sources error:",
+      "AnimeDoc media sources:",
       error.message
     );
 
@@ -1900,7 +2078,7 @@ app.use((error, req, res, next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
-  console.log("ZANTHOR FLIX ULTRA 4.3 ONLINE");
+  console.log("ZANTHOR FLIX ULTRA 4.3.0 ONLINE");
   console.log("================================");
 
   console.log(`Port: ${PORT}`);
@@ -1917,6 +2095,16 @@ app.listen(PORT, "0.0.0.0", () => {
     HIGHLIGHTLY_KEY ? "READY" : "MISSING"
   );
 
+  console.log(
+    "Streaming Availability:",
+    process.env.STREAMING_API_KEY ? "READY" : "MISSING"
+  );
+
+  console.log(
+    "AnimeDoc:",
+    process.env.ANIMEDOC_API_KEY ? "READY" : "MISSING"
+  );
+
   console.log("Catalogue: /api/catalog");
   console.log("Search: /api/search");
   console.log("Archive Search: /api/archive/search?q=film");
@@ -1927,6 +2115,10 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("Sports Health: /api/sports/health");
   console.log("Sports Today: /api/sports/today");
   console.log("Sports Live: /api/sports/live");
+  console.log("Anime Search: /api/animedoc/search?q=naruto");
+  console.log("Anime Detail: /api/animedoc/detail");
+  console.log("Anime Sources: /api/animedoc/media-sources");
+  console.log("AnimeDoc Test: /animedoc-test");
 
   console.log("================================");
 });
