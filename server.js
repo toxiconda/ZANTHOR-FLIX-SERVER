@@ -27,7 +27,7 @@ const TMDB_URL = "https://api.themoviedb.org/3";
 const ARCHIVE_URL = "https://archive.org";
 const SPORTS_URL = "https://sports.highlightly.net";
 const ANIMEDOC_URL = "https://api.animedoc.cloud/api/v2/anime";
-
+const PEERTUBE_URL = "https://peertube.cpy.re";
 const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
 
 // ==========================================
@@ -91,6 +91,64 @@ function escapeLucenePhrase(value = "") {
     .trim()
     .replace(/\\/g, "\\\\")
     .replace(/"/g, '\\"');
+}
+
+// ==========================================
+// PEERTUBE - OUTILS
+// ==========================================
+
+function normalizePeerTubeVideo(video) {
+  const files = Array.isArray(video.files) ? video.files : [];
+
+  const resolutions = files
+    .filter(file => {
+      const url = file.fileUrl || file.fileDownloadUrl;
+      return url && /^https:\/\//i.test(url);
+    })
+    .map(file => ({
+      resolution: file.resolution?.label || "",
+      height: file.resolution?.id || null,
+      size: file.size || null,
+      fileUrl: file.fileUrl || file.fileDownloadUrl
+    }))
+    .sort((a, b) => (b.height || 0) - (a.height || 0));
+
+  return {
+    id: video.id || null,
+    uuid: video.uuid || "",
+    title: video.name || "",
+    description: video.description || "",
+    duration: video.duration || 0,
+    category: video.category?.label || "",
+    language: video.language?.label || "",
+    licence: video.licence?.label || "",
+    licenceId: video.licence?.id || null,
+    privacy: video.privacy?.label || "",
+    thumbnail: video.thumbnailPath
+      ? new URL(video.thumbnailPath, PEERTUBE_URL).toString()
+      : null,
+    embedUrl: video.embedPath
+      ? new URL(video.embedPath, PEERTUBE_URL).toString()
+      : null,
+    watchUrl: video.url || null,
+    views: video.views || 0,
+    likes: video.likes || 0,
+    hasAudio: video.hasAudio === true,
+    hasVideo: video.hasVideo === true,
+    downloadEnabled: video.downloadEnabled === true,
+    resolutions,
+    videoUrl: resolutions[0]?.fileUrl || null,
+    source: "PeerTube",
+    instance: PEERTUBE_URL
+  };
+}
+
+async function peerTubeFetch(path) {
+  return fetchJSON(`${PEERTUBE_URL}${path}`, {
+    headers: {
+      Accept: "application/json"
+    }
+  });
 }
 
 // ==========================================
@@ -662,6 +720,9 @@ app.get("/", (req, res) => {
       sportsLive: "/api/sports/live",
       sportsToday: "/api/sports/today",
       health: "/api/health"
+      peertubeHealth: "/api/peertube/health", 
+      peertubeSearch: "/api/peertube/search?q=sintel",
+      peertubeDetails: "/api/peertube/details/UUID"
     }
   });
 });
@@ -680,6 +741,7 @@ app.get("/api/health", (req, res) => {
     highlightly: Boolean(HIGHLIGHTLY_KEY),
     animedoc: Boolean(process.env.ANIMEDOC_API_KEY),
     streaming: Boolean(process.env.STREAMING_API_KEY)
+    peertube: "configured"
   });
 });
 
@@ -2265,6 +2327,141 @@ app.get("/api/explorer/details/:type/:id", async (req, res) => {
 });
 
 // ==========================================
+// PEERTUBE - HEALTH
+// ==========================================
+
+app.get("/api/peertube/health", async (req, res) => {
+  try {
+    const data = await peerTubeFetch("/api/v1/config");
+
+    res.json({
+      available: true,
+      status: "online",
+      instance: PEERTUBE_URL,
+      name: data.instance?.name || "PeerTube",
+      source: "PeerTube"
+    });
+  } catch (error) {
+    res.status(503).json({
+      available: false,
+      status: "offline",
+      message: "Instance PeerTube indisponible."
+    });
+  }
+});
+
+// ==========================================
+// PEERTUBE - RECHERCHE VIDEO
+// ==========================================
+
+app.get("/api/peertube/search", async (req, res) => {
+  try {
+    const query = String(req.query.q || "").trim();
+    const page = getPage(req.query.page);
+    const count = Math.min(
+      Math.max(Number(req.query.limit) || 20, 1),
+      50
+    );
+
+    if (query.length < 2 || query.length > 100) {
+      return res.status(400).json({
+        available: false,
+        message: "Entre un titre entre 2 et 100 caractères."
+      });
+    }
+
+    const params = new URLSearchParams({
+      search: query,
+      start: String((page - 1) * count),
+      count: String(count),
+      sort: "-match",
+      nsfw: "false"
+    });
+
+    const data = await peerTubeFetch(
+      `/api/v1/search/videos?${params.toString()}`
+    );
+
+    const videos = (data.data || [])
+      .filter(video =>
+        video.privacy?.id === 1 &&
+        video.isLive !== true
+      )
+      .map(normalizePeerTubeVideo)
+      .filter(video => video.videoUrl);
+
+    res.json({
+      available: videos.length > 0,
+      query,
+      page,
+      total: data.total || videos.length,
+      results: videos,
+      source: "PeerTube",
+      instance: PEERTUBE_URL
+    });
+  } catch (error) {
+    console.error("PeerTube search error:", error.message);
+
+    res.status(500).json({
+      available: false,
+      message: "Impossible de rechercher sur PeerTube."
+    });
+  }
+});
+
+// ==========================================
+// PEERTUBE - DETAILS VIDEO
+// ==========================================
+
+app.get("/api/peertube/details/:uuid", async (req, res) => {
+  try {
+    const uuid = String(req.params.uuid || "");
+
+    if (
+      !/^[a-f0-9-]{36}$/i.test(uuid)
+    ) {
+      return res.status(400).json({
+        available: false,
+        message: "UUID PeerTube invalide."
+      });
+    }
+
+    const video = await peerTubeFetch(
+      `/api/v1/videos/${encodeURIComponent(uuid)}`
+    );
+
+    if (video.privacy?.id !== 1) {
+      return res.status(403).json({
+        available: false,
+        message: "Cette vidéo n'est pas publique."
+      });
+    }
+
+    const result = normalizePeerTubeVideo(video);
+
+    if (!result.videoUrl) {
+      return res.status(404).json({
+        available: false,
+        message: "Aucun fichier vidéo MP4 disponible."
+      });
+    }
+
+    res.json({
+      available: true,
+      playable: true,
+      ...result
+    });
+  } catch (error) {
+    console.error("PeerTube details error:", error.message);
+
+    res.status(500).json({
+      available: false,
+      message: "Impossible de récupérer les détails PeerTube."
+    });
+  }
+});
+
+// ==========================================
 // ROUTE INCONNUE
 // ==========================================
 
@@ -2323,4 +2520,8 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("Anime Stream: /api/animedoc/stream/:token");
   console.log("AnimeDoc Test: /animedoc-test");
   console.log("================================");
+  console.log("PeerTube:", PEERTUBE_URL);
+  console.log("PeerTube Health: /api/peertube/health");
+  console.log("PeerTube Search: /api/peertube/search?q=sintel");
+  console.log("PeerTube Details: /api/peertube/details/UUID");
 });
