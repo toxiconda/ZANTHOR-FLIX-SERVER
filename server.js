@@ -1,23 +1,25 @@
-
 /* ==========================================
    ZANTHOR FLIX ULTRA 4.3.0
    TMDB + INTERNET ARCHIVE
    SERIES + EPISODES
    HIGHLIGHTLY NBA + FOOTBALL
    STREAMING AVAILABILITY
-   ANIMEDOC ANIME
+   ANIMEDOC ANIME + STREAM PROXY
    NODE.JS + EXPRESS + RENDER
 ========================================== */
 
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import { Readable } from "node:stream";
+import { randomBytes } from "node:crypto";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set("trust proxy", 1);
 app.use(cors({ origin: "*" }));
 app.use(express.json({ limit: "1mb" }));
 
@@ -26,8 +28,7 @@ const ARCHIVE_URL = "https://archive.org";
 const SPORTS_URL = "https://sports.highlightly.net";
 const ANIMEDOC_URL = "https://api.animedoc.cloud/api/v2/anime";
 
-const HIGHLIGHTLY_KEY =
-  process.env.HIGHLIGHTLY_API_KEY || "";
+const HIGHLIGHTLY_KEY = process.env.HIGHLIGHTLY_API_KEY || "";
 
 // ==========================================
 // CACHE
@@ -59,10 +60,8 @@ async function fetchJSON(url, options = {}) {
 
 function getPage(value) {
   let page = parseInt(value || "1", 10);
-
   if (isNaN(page) || page < 1) page = 1;
   if (page > 500) page = 500;
-
   return page;
 }
 
@@ -185,9 +184,7 @@ async function getArchiveItem(identifier) {
       `${ARCHIVE_URL}/metadata/${encodeURIComponent(identifier)}`
     );
   } catch (error) {
-    if (identifier !== "TheGeneral") {
-      return null;
-    }
+    if (identifier !== "TheGeneral") return null;
 
     return {
       id: "TheGeneral",
@@ -207,15 +204,10 @@ async function getArchiveItem(identifier) {
   const metadata = getMetadata(data);
   const license = metadata.licenseurl || "";
 
-  if (!isReusableLicense(license)) {
-    return null;
-  }
+  if (!isReusableLicense(license)) return null;
 
   const video = getVideoFile(data.files || []);
-
-  if (!video) {
-    return null;
-  }
+  if (!video) return null;
 
   const videoUrl = archiveFileURL(identifier, video.name, data);
 
@@ -248,9 +240,7 @@ async function searchArchive(title, limit = 10) {
 
   if (!cleanTitle) return [];
 
-  const query =
-    `mediatype:movies AND title:("${cleanTitle}")`;
-
+  const query = `mediatype:movies AND title:("${cleanTitle}")`;
   const params = new URLSearchParams();
 
   params.set("q", query);
@@ -275,7 +265,6 @@ async function searchArchive(title, limit = 10) {
 
 async function searchArchiveVideos(term, limit = 20) {
   const phrase = escapeLucenePhrase(term);
-
   if (!phrase) return [];
 
   const query =
@@ -316,7 +305,6 @@ async function searchArchiveEpisode(
   limit = 20
 ) {
   const pad = value => String(value).padStart(2, "0");
-
   const titles = Array.isArray(episodeTitles)
     ? episodeTitles
     : [episodeTitles];
@@ -343,11 +331,7 @@ async function searchArchiveEpisode(
         }
       }
     } catch (error) {
-      console.error(
-        "Archive episode search error:",
-        term,
-        error.message
-      );
+      console.error("Archive episode search error:", term, error.message);
     }
   }
 
@@ -368,7 +352,6 @@ function isEpisodeMatch(
   const title = normalizeTitle(item.title || "");
   const description = normalizeTitle(item.description || "");
   const creator = normalizeTitle(item.creator || "");
-
   const text = `${title} ${description} ${creator}`;
   const showName = normalizeTitle(showTitle);
 
@@ -377,7 +360,6 @@ function isEpisodeMatch(
     : [episodeTitles];
 
   const pad = value => String(value).padStart(2, "0");
-
   const patterns = [
     `s${pad(season)}e${pad(episode)}`,
     `season${season}episode${episode}`,
@@ -396,10 +378,7 @@ function isEpisodeMatch(
   const showTitleMatch =
     showName.length >= 3 && text.includes(showName);
 
-  return (
-    episodeTitleMatch ||
-    (showTitleMatch && episodeNumberMatch)
-  );
+  return episodeTitleMatch || (showTitleMatch && episodeNumberMatch);
 }
 
 // ==========================================
@@ -427,33 +406,18 @@ function extractNBAMatches(data) {
 }
 
 function footballIsLive(match) {
-  const state = String(
-    match.state?.description || ""
-  ).toLowerCase();
+  const state = String(match.state?.description || "").toLowerCase();
 
   return [
-    "first half",
-    "second half",
-    "half time",
-    "extra time",
-    "break time",
-    "penalties",
-    "suspended",
-    "interrupted",
+    "first half", "second half", "half time", "extra time",
+    "break time", "penalties", "suspended", "interrupted",
     "in progress"
   ].includes(state);
 }
 
 function nbaIsLive(match) {
-  const state = String(
-    match.state?.description || ""
-  ).toLowerCase();
-
-  return [
-    "in progress",
-    "end period",
-    "half time"
-  ].includes(state);
+  const state = String(match.state?.description || "").toLowerCase();
+  return ["in progress", "end period", "half time"].includes(state);
 }
 
 function formatFootballMatch(match) {
@@ -478,10 +442,7 @@ function formatFootballMatch(match) {
 
 function sumScore(values) {
   if (!Array.isArray(values)) return 0;
-
-  return values.reduce((total, value) => {
-    return total + (Number(value) || 0);
-  }, 0);
+  return values.reduce((total, value) => total + (Number(value) || 0), 0);
 }
 
 function formatNBAMatch(match) {
@@ -491,23 +452,18 @@ function formatNBAMatch(match) {
     id: match.id,
     sport: "nba",
     league: match.league || "NBA",
-
     homeTeam:
       match.homeTeam?.displayName ||
       match.homeTeam?.name || "",
-
     awayTeam:
       match.awayTeam?.displayName ||
       match.awayTeam?.name || "",
-
     homeAbbreviation: match.homeTeam?.abbreviation || "",
     awayAbbreviation: match.awayTeam?.abbreviation || "",
     homeLogo: match.homeTeam?.logo || "",
     awayLogo: match.awayTeam?.logo || "",
-
     homeScore: sumScore(score.homeTeam),
     awayScore: sumScore(score.awayTeam),
-
     period: match.state?.period ?? null,
     clock: match.state?.clock ?? null,
     status: match.state?.description || "Unknown",
@@ -522,7 +478,6 @@ function formatNBAMatch(match) {
 
 async function getFootballMatches(date) {
   const params = new URLSearchParams();
-
   params.set("date", date);
   params.set("timezone", "America/Port-au-Prince");
   params.set("limit", "100");
@@ -547,7 +502,6 @@ async function getFootballMatches(date) {
 
 async function getNBAMatches(date) {
   const params = new URLSearchParams();
-
   params.set("league", "NBA");
   params.set("date", date);
   params.set("limit", "100");
@@ -573,10 +527,7 @@ async function getNBAMatches(date) {
 async function getSportsData(date) {
   const cached = sportsCache.get(date);
 
-  if (
-    cached &&
-    Date.now() - cached.time < SPORTS_CACHE_TIME
-  ) {
+  if (cached && Date.now() - cached.time < SPORTS_CACHE_TIME) {
     return cached.data;
   }
 
@@ -610,11 +561,7 @@ async function getSportsData(date) {
     football
   };
 
-  sportsCache.set(date, {
-    time: Date.now(),
-    data: output
-  });
-
+  sportsCache.set(date, { time: Date.now(), data: output });
   return output;
 }
 
@@ -629,18 +576,55 @@ async function animeDocFetch(endpoint, options = {}) {
     throw new Error("ANIMEDOC_API_KEY manquante sur Render.");
   }
 
-  return fetchJSON(
-    `${ANIMEDOC_URL}${endpoint}`,
-    {
-      ...options,
-      headers: {
-        "X-API-Key": apiKey,
-        "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3",
-        ...(options.headers || {})
-      }
+  return fetchJSON(`${ANIMEDOC_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      "X-API-Key": apiKey,
+      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3",
+      ...(options.headers || {})
     }
-  );
+  });
 }
+
+// ==========================================
+// ANIMEDOC - STREAM TOKEN
+// ==========================================
+
+const animeStreamTokens = new Map();
+const ANIME_STREAM_TOKEN_TTL = 10 * 60 * 1000;
+
+function createAnimeStreamToken(videoUrl) {
+  const token = randomBytes(32).toString("hex");
+
+  animeStreamTokens.set(token, {
+    videoUrl,
+    expiresAt: Date.now() + ANIME_STREAM_TOKEN_TTL
+  });
+
+  return token;
+}
+
+function getAnimeStreamToken(token) {
+  const item = animeStreamTokens.get(token);
+  if (!item) return null;
+
+  if (Date.now() > item.expiresAt) {
+    animeStreamTokens.delete(token);
+    return null;
+  }
+
+  return item;
+}
+
+setInterval(() => {
+  const now = Date.now();
+
+  for (const [token, item] of animeStreamTokens.entries()) {
+    if (now > item.expiresAt) {
+      animeStreamTokens.delete(token);
+    }
+  }
+}, 60 * 1000).unref();
 
 // ==========================================
 // ROUTE PRINCIPALE
@@ -651,9 +635,7 @@ app.get("/", (req, res) => {
     name: "ZANTHOR FLIX ULTRA",
     status: "online",
     version: "4.3.0",
-
     animedoc: Boolean(process.env.ANIMEDOC_API_KEY),
-
     services: [
       "TMDB",
       "Internet Archive",
@@ -661,28 +643,24 @@ app.get("/", (req, res) => {
       "Highlightly NBA",
       "Highlightly Football",
       "Streaming Availability",
-      "AnimeDoc Anime"
+      "AnimeDoc Anime",
+      "AnimeDoc Stream Proxy"
     ],
-
     routes: {
       catalog: "/api/catalog",
       search: "/api/search?q=batman",
-
       archiveSearch: "/api/archive/search?q=film",
       archivePlayback: "/api/archive/TheGeneral",
-
       moviePlayback: "/api/playback/movie/ID",
       seriesPlayback: "/api/playback/tv/ID",
       episodePlayback: "/api/playback/tv/ID/SEASON/EPISODE",
-
       animeSearch: "/api/animedoc/search?q=naruto",
       animeDetail: "/api/animedoc/detail?detailPath=DETAIL_PATH",
       animeSources: "/api/animedoc/media-sources",
-
+      animeStream: "/api/animedoc/stream/TOKEN",
       sportsHealth: "/api/sports/health",
       sportsLive: "/api/sports/live",
       sportsToday: "/api/sports/today",
-
       health: "/api/health"
     }
   });
@@ -697,7 +675,6 @@ app.get("/api/health", (req, res) => {
     status: "online",
     server: "ZANTHOR FLIX ULTRA",
     version: "4.3.0",
-
     tmdb: Boolean(process.env.TMDB_TOKEN),
     archive: "available",
     highlightly: Boolean(HIGHLIGHTLY_KEY),
@@ -737,10 +714,8 @@ app.get("/api/sports/today", async (req, res) => {
 
     const data = await getSportsData(date);
     res.json(data);
-
   } catch (error) {
     console.error("Sports today error:", error);
-
     res.status(500).json({
       status: "error",
       error: "Impossible de charger les matchs."
@@ -765,11 +740,9 @@ app.get("/api/sports/live", async (req, res) => {
     }
 
     const data = await getSportsData(date);
-
     const nbaMatches = data.nba.available
       ? data.nba.matches.filter(match => match.live)
       : [];
-
     const footballMatches = data.football.available
       ? data.football.matches.filter(match => match.live)
       : [];
@@ -779,23 +752,19 @@ app.get("/api/sports/live", async (req, res) => {
       date,
       updatedAt: data.updatedAt,
       refreshAfter: 60,
-
       nba: {
         available: data.nba.available,
         total: nbaMatches.length,
         matches: nbaMatches
       },
-
       football: {
         available: data.football.available,
         total: footballMatches.length,
         matches: footballMatches
       }
     });
-
   } catch (error) {
     console.error("Sports live error:", error);
-
     res.status(500).json({
       status: "error",
       error: "Impossible de charger les matchs en direct."
@@ -820,14 +789,7 @@ app.get("/api/catalog", async (req, res) => {
       tmdb(`/discover/movie?language=fr-FR&with_genres=27&sort_by=popularity.desc&page=${page}`)
     ]);
 
-    const [
-      films,
-      series,
-      animes,
-      action,
-      comedy,
-      horror
-    ] = requests;
+    const [films, series, animes, action, comedy, horror] = requests;
 
     res.json({
       page,
@@ -840,10 +802,8 @@ app.get("/api/catalog", async (req, res) => {
         horror: horror.results || []
       }
     });
-
   } catch (error) {
     console.error("Catalog error:", error);
-
     res.status(500).json({
       error: "Impossible de charger le catalogue.",
       details: error.message
@@ -858,13 +818,8 @@ app.get("/api/catalog", async (req, res) => {
 app.get("/api/movies/popular", async (req, res) => {
   try {
     const page = getPage(req.query.page);
-
-    const data = await tmdb(
-      `/movie/popular?language=fr-FR&page=${page}`
-    );
-
+    const data = await tmdb(`/movie/popular?language=fr-FR&page=${page}`);
     res.json(data);
-
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -876,12 +831,8 @@ app.get("/api/movies/popular", async (req, res) => {
 
 app.get("/api/movies/trending", async (req, res) => {
   try {
-    const data = await tmdb(
-      "/trending/movie/week?language=fr-FR"
-    );
-
+    const data = await tmdb("/trending/movie/week?language=fr-FR");
     res.json(data);
-
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -894,13 +845,8 @@ app.get("/api/movies/trending", async (req, res) => {
 app.get("/api/series/popular", async (req, res) => {
   try {
     const page = getPage(req.query.page);
-
-    const data = await tmdb(
-      `/tv/popular?language=fr-FR&page=${page}`
-    );
-
+    const data = await tmdb(`/tv/popular?language=fr-FR&page=${page}`);
     res.json(data);
-
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -915,17 +861,11 @@ app.get("/api/series/:id", async (req, res) => {
     const id = req.params.id;
 
     if (!/^\d+$/.test(id)) {
-      return res.status(400).json({
-        error: "Identifiant invalide."
-      });
+      return res.status(400).json({ error: "Identifiant invalide." });
     }
 
-    const data = await tmdb(
-      `/tv/${id}?language=fr-FR`
-    );
-
+    const data = await tmdb(`/tv/${id}?language=fr-FR`);
     res.json(data);
-
   } catch (error) {
     res.status(500).json({
       error: "Impossible de charger la série."
@@ -952,7 +892,6 @@ app.get("/api/series/:id/season/:season", async (req, res) => {
     );
 
     res.json(data);
-
   } catch (error) {
     res.status(500).json({
       error: "Impossible de charger la saison."
@@ -987,9 +926,7 @@ app.get("/api/search", async (req, res) => {
       )
       .map(item => ({
         ...item,
-        category: item.media_type === "movie"
-          ? "films"
-          : "series"
+        category: item.media_type === "movie" ? "films" : "series"
       }));
 
     res.json({
@@ -999,10 +936,8 @@ app.get("/api/search", async (req, res) => {
       total_results: results.length,
       results
     });
-
   } catch (error) {
     console.error("TMDB Search Error:", error);
-
     res.status(500).json({
       error: "Impossible d'effectuer la recherche TMDB."
     });
@@ -1029,9 +964,7 @@ app.get("/api/archive/search", async (req, res) => {
 
     for (const result of results) {
       if (!result.identifier) continue;
-
       const item = await getArchiveItem(result.identifier);
-
       if (item) compatible.push(item);
     }
 
@@ -1040,10 +973,8 @@ app.get("/api/archive/search", async (req, res) => {
       total: compatible.length,
       results: compatible
     });
-
   } catch (error) {
     console.error("Archive search error:", error);
-
     res.status(500).json({
       available: false,
       message: "Erreur pendant la recherche Internet Archive."
@@ -1055,118 +986,98 @@ app.get("/api/archive/search", async (req, res) => {
 // PLAYBACK EPISODE - TMDB + ARCHIVE
 // ==========================================
 
-app.get(
-  "/api/playback/tv/:id/:season/:episode",
-  async (req, res) => {
-    try {
-      const { id, season, episode } = req.params;
+app.get("/api/playback/tv/:id/:season/:episode", async (req, res) => {
+  try {
+    const { id, season, episode } = req.params;
 
-      if (
-        !/^\d+$/.test(id) ||
-        !/^\d+$/.test(season) ||
-        !/^\d+$/.test(episode)
-      ) {
-        return res.status(400).json({
-          available: false,
-          message: "ID, saison ou épisode invalide."
-        });
-      }
+    if (
+      !/^\d+$/.test(id) ||
+      !/^\d+$/.test(season) ||
+      !/^\d+$/.test(episode)
+    ) {
+      return res.status(400).json({
+        available: false,
+        message: "ID, saison ou épisode invalide."
+      });
+    }
 
-      const seasonNumber = Number(season);
-      const episodeNumber = Number(episode);
+    const seasonNumber = Number(season);
+    const episodeNumber = Number(episode);
 
-      const [series, episodeFR, episodeEN] = await Promise.all([
-        tmdb(`/tv/${id}?language=fr-FR`),
-        tmdb(`/tv/${id}/season/${season}/episode/${episode}?language=fr-FR`),
-        tmdb(`/tv/${id}/season/${season}/episode/${episode}?language=en-US`)
-          .catch(() => null)
-      ]);
+    const [series, episodeFR, episodeEN] = await Promise.all([
+      tmdb(`/tv/${id}?language=fr-FR`),
+      tmdb(`/tv/${id}/season/${season}/episode/${episode}?language=fr-FR`),
+      tmdb(`/tv/${id}/season/${season}/episode/${episode}?language=en-US`)
+        .catch(() => null)
+    ]);
 
-      const showTitle =
-        series.name ||
-        series.original_name ||
-        "";
+    const showTitle = series.name || series.original_name || "";
+    const episodeTitles = [episodeFR.name, episodeEN?.name].filter(Boolean);
 
-      const episodeTitles = [
-        episodeFR.name,
-        episodeEN?.name
-      ].filter(Boolean);
+    if (!showTitle || episodeTitles.length === 0) {
+      return res.status(404).json({
+        available: false,
+        message: "Série ou épisode introuvable sur TMDB."
+      });
+    }
 
-      if (!showTitle || episodeTitles.length === 0) {
-        return res.status(404).json({
-          available: false,
-          message: "Série ou épisode introuvable sur TMDB."
-        });
-      }
+    const candidates = await searchArchiveEpisode(
+      showTitle,
+      episodeTitles,
+      seasonNumber,
+      episodeNumber,
+      20
+    );
 
-      const candidates = await searchArchiveEpisode(
+    for (const candidate of candidates) {
+      if (!candidate.identifier) continue;
+
+      const item = await getArchiveItem(candidate.identifier);
+      if (!item || !item.videoUrl) continue;
+
+      if (!isEpisodeMatch(
+        item,
         showTitle,
         episodeTitles,
         seasonNumber,
-        episodeNumber,
-        20
-      );
+        episodeNumber
+      )) continue;
 
-      for (const candidate of candidates) {
-        if (!candidate.identifier) continue;
-
-        const item = await getArchiveItem(candidate.identifier);
-
-        if (!item || !item.videoUrl) continue;
-
-        if (
-          !isEpisodeMatch(
-            item,
-            showTitle,
-            episodeTitles,
-            seasonNumber,
-            episodeNumber
-          )
-        ) {
-          continue;
-        }
-
-        return res.json({
-          available: true,
-          type: "tv",
-          id,
-          series: showTitle,
-          season: seasonNumber,
-          episode: episodeNumber,
-          episodeTitle: episodeFR.name || episodeEN?.name || "",
-          videoUrl: item.videoUrl,
-          downloadUrl: item.downloadUrl,
-          license: item.license,
-          sourcePage: item.sourcePage,
-          source: "Internet Archive"
-        });
-      }
-
-      return res.status(404).json({
-        available: false,
+      return res.json({
+        available: true,
+        type: "tv",
+        id,
         series: showTitle,
         season: seasonNumber,
         episode: episodeNumber,
-        episodeTitle: episodeFR.name || "",
-        searchedTitles: episodeTitles,
-        checkedItems: candidates.length,
-        message:
-          "Aucun épisode correspondant avec une licence compatible n'a été trouvé."
-      });
-
-    } catch (error) {
-      console.error(
-        "Episode playback error:",
-        error.stack || error.message
-      );
-
-      return res.status(500).json({
-        available: false,
-        message: "Erreur pendant la recherche de l'épisode."
+        episodeTitle: episodeFR.name || episodeEN?.name || "",
+        videoUrl: item.videoUrl,
+        downloadUrl: item.downloadUrl,
+        license: item.license,
+        sourcePage: item.sourcePage,
+        source: "Internet Archive"
       });
     }
+
+    return res.status(404).json({
+      available: false,
+      series: showTitle,
+      season: seasonNumber,
+      episode: episodeNumber,
+      episodeTitle: episodeFR.name || "",
+      searchedTitles: episodeTitles,
+      checkedItems: candidates.length,
+      message:
+        "Aucun épisode correspondant avec une licence compatible n'a été trouvé."
+    });
+  } catch (error) {
+    console.error("Episode playback error:", error.stack || error.message);
+    return res.status(500).json({
+      available: false,
+      message: "Erreur pendant la recherche de l'épisode."
+    });
   }
-);
+});
 
 // ==========================================
 // PLAYBACK - TMDB + INTERNET ARCHIVE
@@ -1191,10 +1102,7 @@ app.get("/api/playback/:type/:id", async (req, res) => {
       });
     }
 
-    const details = await tmdb(
-      `/${type}/${id}?language=fr-FR`
-    );
-
+    const details = await tmdb(`/${type}/${id}?language=fr-FR`);
     const titles = [
       details.title,
       details.original_title,
@@ -1209,10 +1117,7 @@ app.get("/api/playback/:type/:id", async (req, res) => {
       });
     }
 
-    const expectedTitles = new Set(
-      titles.map(normalizeTitle)
-    );
-
+    const expectedTitles = new Set(titles.map(normalizeTitle));
     const allDocs = [];
     const seen = new Set();
 
@@ -1221,33 +1126,21 @@ app.get("/api/playback/:type/:id", async (req, res) => {
         const docs = await searchArchive(title, 15);
 
         for (const doc of docs) {
-          if (
-            doc.identifier &&
-            !seen.has(doc.identifier)
-          ) {
+          if (doc.identifier && !seen.has(doc.identifier)) {
             seen.add(doc.identifier);
             allDocs.push(doc);
           }
         }
-
       } catch (searchError) {
-        console.error(
-          "Archive search error:",
-          title,
-          searchError.message
-        );
+        console.error("Archive search error:", title, searchError.message);
       }
     }
 
     for (const candidate of allDocs) {
-      const archiveTitle = normalizeTitle(
-        candidate.title || ""
-      );
-
+      const archiveTitle = normalizeTitle(candidate.title || "");
       if (!expectedTitles.has(archiveTitle)) continue;
 
       const item = await getArchiveItem(candidate.identifier);
-
       if (!item || !item.videoUrl) continue;
 
       return res.json({
@@ -1255,10 +1148,7 @@ app.get("/api/playback/:type/:id", async (req, res) => {
         type,
         id,
         title: details.title || details.name || "",
-        originalTitle:
-          details.original_title ||
-          details.original_name ||
-          "",
+        originalTitle: details.original_title || details.original_name || "",
         videoUrl: item.videoUrl,
         downloadUrl: item.downloadUrl,
         license: item.license,
@@ -1275,13 +1165,8 @@ app.get("/api/playback/:type/:id", async (req, res) => {
       message:
         "Aucune vidéo correspondante avec une licence compatible n'a été trouvée sur Internet Archive."
     });
-
   } catch (error) {
-    console.error(
-      "Playback error:",
-      error.stack || error.message
-    );
-
+    console.error("Playback error:", error.stack || error.message);
     return res.status(500).json({
       available: false,
       message: "Erreur pendant la recherche vidéo."
@@ -1309,12 +1194,8 @@ app.get("/api/:type/:id/videos", async (req, res) => {
       });
     }
 
-    const data = await tmdb(
-      `/${type}/${id}/videos?language=fr-FR`
-    );
-
+    const data = await tmdb(`/${type}/${id}/videos?language=fr-FR`);
     res.json(data);
-
   } catch (error) {
     res.status(500).json({
       error: "Impossible de récupérer les bandes-annonces."
@@ -1352,31 +1233,18 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
       { code: "BE", name: "Belgium" }
     ];
 
-    const data = await tmdb(
-      `/${type}/${id}/watch/providers`
-    );
-
+    const data = await tmdb(`/${type}/${id}/watch/providers`);
     const results = data.results || {};
     const platforms = [];
 
     for (const country of countries) {
       const info = results[country.code];
-
       if (!info) continue;
 
       const providers = [
-        ...(info.flatrate || []).map(p => ({
-          ...p,
-          availability: "stream"
-        })),
-        ...(info.rent || []).map(p => ({
-          ...p,
-          availability: "rent"
-        })),
-        ...(info.buy || []).map(p => ({
-          ...p,
-          availability: "buy"
-        }))
+        ...(info.flatrate || []).map(p => ({ ...p, availability: "stream" })),
+        ...(info.rent || []).map(p => ({ ...p, availability: "rent" })),
+        ...(info.buy || []).map(p => ({ ...p, availability: "buy" }))
       ];
 
       if (providers.length > 0) {
@@ -1399,10 +1267,8 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
         ? "Plateformes trouvées."
         : "Aucune plateforme référencée dans les pays recherchés."
     });
-
   } catch (error) {
     console.error("MULTI PROVIDERS ERROR:", error);
-
     return res.status(500).json({
       available: false,
       message: "Erreur pendant la recherche des plateformes."
@@ -1436,14 +1302,11 @@ app.get("/api/streaming/:type/:id", async (req, res) => {
     }
 
     const endpoint =
-      "https://api.movieofthenight.com/v4/shows/" +
-      type + "/" + id;
+      "https://api.movieofthenight.com/v4/shows/" + type + "/" + id;
 
     const response = await fetch(endpoint, {
       method: "GET",
-      headers: {
-        "X-API-Key": apiKey
-      },
+      headers: { "X-API-Key": apiKey },
       signal: AbortSignal.timeout(60000)
     });
 
@@ -1456,22 +1319,18 @@ app.get("/api/streaming/:type/:id", async (req, res) => {
       });
     }
 
-    const countryOptions =
-      data.streamingOptions || {};
-
+    const countryOptions = data.streamingOptions || {};
     const countries = ["ht", "us", "ca", "fr", "be"];
-
     const platforms = {};
 
-    countries.forEach(function(country) {
-      platforms[country.toUpperCase()] =
-        countryOptions[country] || [];
+    countries.forEach(country => {
+      platforms[country.toUpperCase()] = countryOptions[country] || [];
     });
 
     return res.json({
-      available: countries.some(function(country) {
-        return (countryOptions[country] || []).length > 0;
-      }),
+      available: countries.some(country =>
+        (countryOptions[country] || []).length > 0
+      ),
       title: data.title || "",
       showType: data.showType || "",
       tmdbId: data.tmdbId || "",
@@ -1479,10 +1338,8 @@ app.get("/api/streaming/:type/:id", async (req, res) => {
       streamingOptions: platforms,
       source: "Streaming Availability API"
     });
-
   } catch (error) {
     console.error("STREAMING API ERROR:", error);
-
     return res.status(500).json({
       available: false,
       message: "Erreur de connexion Streaming Availability."
@@ -1496,17 +1353,13 @@ app.get("/api/streaming/:type/:id", async (req, res) => {
 
 app.get("/api/archive/:identifier", async (req, res) => {
   try {
-    const identifier = String(
-      req.params.identifier || ""
-    );
-
+    const identifier = String(req.params.identifier || "");
     const item = await getArchiveItem(identifier);
 
     if (!item) {
       return res.json({
         available: false,
-        message:
-          "Licence vidéo non vérifiée ou fichier vidéo absent."
+        message: "Licence vidéo non vérifiée ou fichier vidéo absent."
       });
     }
 
@@ -1520,10 +1373,8 @@ app.get("/api/archive/:identifier", async (req, res) => {
       sourcePage: item.sourcePage,
       source: "Internet Archive"
     });
-
   } catch (error) {
     console.error("Archive playback error:", error);
-
     return res.status(500).json({
       available: false,
       message: "Impossible de récupérer la vidéo."
@@ -1539,7 +1390,6 @@ app.get("/api/animedoc/search", async (req, res) => {
   try {
     const keyword = String(req.query.q || "").trim();
     const page = getPage(req.query.page);
-
     const perPage = Math.min(
       Math.max(Math.floor(Number(req.query.perPage) || 15), 1),
       30
@@ -1554,14 +1404,8 @@ app.get("/api/animedoc/search", async (req, res) => {
 
     const data = await animeDocFetch("/search/", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        keyword,
-        page,
-        perPage
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keyword, page, perPage })
     });
 
     if (data.code !== 0) {
@@ -1573,9 +1417,7 @@ app.get("/api/animedoc/search", async (req, res) => {
     }
 
     const items = Array.isArray(data.data?.items)
-      ? data.data.items.filter(item =>
-          item.isPornographic !== true
-        )
+      ? data.data.items.filter(item => item.isPornographic !== true)
       : [];
 
     return res.json({
@@ -1587,10 +1429,8 @@ app.get("/api/animedoc/search", async (req, res) => {
       results: items,
       source: "AnimeDoc"
     });
-
   } catch (error) {
     console.error("AnimeDoc search:", error.message);
-
     return res.status(500).json({
       available: false,
       message: "Erreur pendant la recherche AnimeDoc."
@@ -1604,9 +1444,7 @@ app.get("/api/animedoc/search", async (req, res) => {
 
 app.get("/api/animedoc/detail", async (req, res) => {
   try {
-    const detailPath = String(
-      req.query.detailPath || ""
-    ).trim();
+    const detailPath = String(req.query.detailPath || "").trim();
 
     if (
       !detailPath ||
@@ -1619,13 +1457,8 @@ app.get("/api/animedoc/detail", async (req, res) => {
       });
     }
 
-    const params = new URLSearchParams({
-      detailPath
-    });
-
-    const data = await animeDocFetch(
-      "/detail/?" + params.toString()
-    );
+    const params = new URLSearchParams({ detailPath });
+    const data = await animeDocFetch("/detail/?" + params.toString());
 
     if (data.code !== 0 || !data.data?.subject) {
       return res.status(404).json({
@@ -1652,10 +1485,8 @@ app.get("/api/animedoc/detail", async (req, res) => {
       unlockEpisodeCount: data.data.unlockEpisodeCount || 0,
       source: "AnimeDoc"
     });
-
   } catch (error) {
     console.error("AnimeDoc detail:", error.message);
-
     return res.status(500).json({
       available: false,
       message: "Erreur pendant le chargement des détails."
@@ -1683,19 +1514,14 @@ app.get("/api/test-animedoc", async (req, res) => {
       req.headers["x-test-token"] || ""
     ).trim();
 
-    if (
-      !testToken ||
-      receivedToken !== String(testToken).trim()
-    ) {
+    if (!testToken || receivedToken !== String(testToken).trim()) {
       return res.status(401).json({
         available: false,
         message: "Accès non autorisé."
       });
     }
 
-    const keyword = String(
-      req.query.q || "naruto"
-    ).trim();
+    const keyword = String(req.query.q || "naruto").trim();
 
     if (keyword.length < 2 || keyword.length > 80) {
       return res.status(400).json({
@@ -1704,34 +1530,24 @@ app.get("/api/test-animedoc", async (req, res) => {
       });
     }
 
-    const response = await fetch(
-      `${ANIMEDOC_URL}/search/`,
-      {
-        method: "POST",
-        headers: {
-          "X-API-Key": apiKey,
-          "Content-Type": "application/json",
-          "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3"
-        },
-        body: JSON.stringify({
-          keyword,
-          page: 1,
-          perPage: 15
-        }),
-        signal: AbortSignal.timeout(30000)
-      }
-    );
+    const response = await fetch(`${ANIMEDOC_URL}/search/`, {
+      method: "POST",
+      headers: {
+        "X-API-Key": apiKey,
+        "Content-Type": "application/json",
+        "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3"
+      },
+      body: JSON.stringify({ keyword, page: 1, perPage: 15 }),
+      signal: AbortSignal.timeout(30000)
+    });
 
     const raw = await response.text();
-
     let data;
 
     try {
       data = JSON.parse(raw);
     } catch (parseError) {
-      data = {
-        response: raw.slice(0, 2000)
-      };
+      data = { response: raw.slice(0, 2000) };
     }
 
     return res.status(response.ok ? 200 : response.status).json({
@@ -1740,10 +1556,8 @@ app.get("/api/test-animedoc", async (req, res) => {
       keyword,
       result: data
     });
-
   } catch (error) {
     console.error("AnimeDoc test error:", error.message);
-
     return res.status(500).json({
       available: false,
       message: "Erreur pendant le test AnimeDoc.",
@@ -1800,20 +1614,11 @@ pre {
 <body>
 <h2>ZANTHOR FLIX</h2>
 <h3>Test de connexion AnimeDoc</h3>
-
-<input id="token" type="password"
-placeholder="Entre ton ANIMEDOC_TEST_TOKEN">
-
-<input id="keyword" value="naruto"
-placeholder="Nom de l'anime">
-
+<input id="token" type="password" placeholder="Entre ton ANIMEDOC_TEST_TOKEN">
+<input id="keyword" value="naruto" placeholder="Nom de l'anime">
 <button onclick="testAnime()">TESTER ANIMEDOC</button>
-<button onclick="testAnimeDetail()">
-  TESTER DÉTAIL ANIME
-</button>
-
+<button onclick="testAnimeDetail()">TESTER DÉTAIL ANIME</button>
 <pre id="result">En attente du test...</pre>
-
 <script>
 async function testAnime() {
   const token = document.getElementById("token").value;
@@ -1830,16 +1635,10 @@ async function testAnime() {
   try {
     const response = await fetch(
       "/api/test-animedoc?q=" + encodeURIComponent(keyword),
-      {
-        headers: {
-          "x-test-token": token
-        }
-      }
+      { headers: { "x-test-token": token } }
     );
-
     const data = await response.json();
     output.textContent = JSON.stringify(data, null, 2);
-
   } catch (error) {
     output.textContent = "Erreur : " + error.message;
   }
@@ -1847,11 +1646,7 @@ async function testAnime() {
 
 async function testAnimeDetail() {
   const token = document.getElementById("token").value.trim();
-
-  const detailPath = prompt(
-    "Entre le detailPath de l'anime :"
-  );
-
+  const detailPath = prompt("Entre le detailPath de l'anime :");
   if (!detailPath) return;
 
   const resultBox = document.getElementById("result");
@@ -1861,21 +1656,10 @@ async function testAnimeDetail() {
     const response = await fetch(
       "/api/test-animedoc-detail?detailPath=" +
       encodeURIComponent(detailPath),
-      {
-        headers: {
-          "x-test-token": token
-        }
-      }
+      { headers: { "x-test-token": token } }
     );
-
     const data = await response.json();
-
-    resultBox.textContent = JSON.stringify(
-      data,
-      null,
-      2
-    );
-
+    resultBox.textContent = JSON.stringify(data, null, 2);
   } catch (error) {
     resultBox.textContent = error.message;
   }
@@ -1894,7 +1678,6 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
   try {
     const apiKey = process.env.ANIMEDOC_API_KEY;
     const testToken = process.env.ANIMEDOC_TEST_TOKEN;
-
     const receivedToken = String(
       req.headers["x-test-token"] || ""
     ).trim();
@@ -1906,19 +1689,14 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
       });
     }
 
-    if (
-      !testToken ||
-      receivedToken !== String(testToken).trim()
-    ) {
+    if (!testToken || receivedToken !== String(testToken).trim()) {
       return res.status(401).json({
         available: false,
         message: "Accès non autorisé."
       });
     }
 
-    const detailPath = String(
-      req.query.detailPath || ""
-    ).trim();
+    const detailPath = String(req.query.detailPath || "").trim();
 
     if (
       !detailPath ||
@@ -1931,16 +1709,11 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
       });
     }
 
-    const params = new URLSearchParams({
-      detailPath
-    });
-
+    const params = new URLSearchParams({ detailPath });
     const upstream = await fetch(
       `${ANIMEDOC_URL}/detail/?${params.toString()}`,
       {
-        headers: {
-          "X-API-Key": apiKey
-        },
+        headers: { "X-API-Key": apiKey },
         signal: AbortSignal.timeout(30000)
       }
     );
@@ -1952,10 +1725,8 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
       httpStatus: upstream.status,
       result
     });
-
   } catch (error) {
     console.error("AnimeDoc detail error:", error.message);
-
     return res.status(500).json({
       available: false,
       message: "Erreur pendant le test Detail API.",
@@ -1970,14 +1741,8 @@ app.get("/api/test-animedoc-detail", async (req, res) => {
 
 app.get("/api/animedoc/media-sources", async (req, res) => {
   try {
-    const subjectId = String(
-      req.query.subjectId || ""
-    ).trim();
-
-    const detailPath = String(
-      req.query.detailPath || ""
-    ).trim();
-
+    const subjectId = String(req.query.subjectId || "").trim();
+    const detailPath = String(req.query.detailPath || "").trim();
     const se = Number(req.query.se ?? 0);
     const ep = Number(req.query.ep ?? 0);
 
@@ -2015,34 +1780,52 @@ app.get("/api/animedoc/media-sources", async (req, res) => {
     }
 
     const media = data.data || {};
-
-    const downloads = Array.isArray(media.downloads)
-      ? media.downloads.filter(item => item.vipLocked !== true)
+    const rawDownloads = Array.isArray(media.downloads)
+      ? media.downloads
       : [];
 
-    return res.json({
-      available:
-        media.playable === true &&
-        media.hasResource === true &&
-        media.vipLocked !== true,
+    const downloads = rawDownloads
+      .filter(item => {
+        if (!item || item.vipLocked === true || !item.url) return false;
 
+        try {
+          const parsed = new URL(String(item.url));
+          return parsed.protocol === "https:";
+        } catch (error) {
+          return false;
+        }
+      })
+      .map(item => {
+        const token = createAnimeStreamToken(String(item.url));
+        const streamPath = `/api/animedoc/stream/${token}`;
+        const { url, ...safeItem } = item;
+
+        return {
+          ...safeItem,
+          streamUrl: streamPath,
+          streamTokenExpiresIn: ANIME_STREAM_TOKEN_TTL / 1000
+        };
+      });
+
+    const playable =
+      media.playable === true &&
+      media.hasResource === true &&
+      media.vipLocked !== true &&
+      downloads.length > 0;
+
+    return res.json({
+      available: playable,
       playable: media.playable === true,
       hasResource: media.hasResource === true,
       vipLocked: media.vipLocked === true,
-
       resolved: media.resolved || null,
       downloads,
-      captions: media.captions || [],
-
+      captions: Array.isArray(media.captions) ? media.captions : [],
+      streamProxy: true,
       source: "AnimeDoc"
     });
-
   } catch (error) {
-    console.error(
-      "AnimeDoc media sources:",
-      error.message
-    );
-
+    console.error("AnimeDoc media sources:", error.message);
     return res.status(500).json({
       available: false,
       message: "Erreur pendant la récupération des sources."
@@ -2050,6 +1833,132 @@ app.get("/api/animedoc/media-sources", async (req, res) => {
   }
 });
 
+// ==========================================
+// ANIMEDOC - STREAM PROXY
+// ==========================================
+
+app.get("/api/animedoc/stream/:token", async (req, res) => {
+  try {
+    const token = String(req.params.token || "");
+
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+      return res.status(400).json({
+        available: false,
+        message: "Token de streaming invalide."
+      });
+    }
+
+    const saved = getAnimeStreamToken(token);
+
+    if (!saved) {
+      return res.status(410).json({
+        available: false,
+        message: "Lien expiré. Recharge les sources de l'épisode."
+      });
+    }
+
+    const apiKey = process.env.ANIMEDOC_API_KEY;
+
+    if (!apiKey) {
+      return res.status(503).json({
+        available: false,
+        message: "ANIMEDOC_API_KEY manquante sur Render."
+      });
+    }
+
+    const upstreamURL =
+      `${ANIMEDOC_URL}/stream-file/?video_url=` +
+      encodeURIComponent(saved.videoUrl);
+
+    const headers = {
+      "X-API-Key": apiKey,
+      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.3"
+    };
+
+    if (req.headers.range) {
+      headers.Range = req.headers.range;
+    }
+
+    const upstream = await fetch(upstreamURL, {
+      method: "GET",
+      headers,
+      signal: AbortSignal.timeout(120000)
+    });
+
+    if (!upstream.ok && upstream.status !== 206) {
+      const errorText = await upstream.text().catch(() => "");
+
+      console.error(
+        "AnimeDoc stream upstream error:",
+        upstream.status,
+        errorText.slice(0, 500)
+      );
+
+      return res.status(upstream.status).json({
+        available: false,
+        message:
+          upstream.status === 401 || upstream.status === 403
+            ? "AnimeDoc refuse le Stream Proxy. Vérifie les droits de ton plan API."
+            : "AnimeDoc n'a pas pu fournir le flux vidéo.",
+        upstreamStatus: upstream.status
+      });
+    }
+
+    if (!upstream.body) {
+      return res.status(502).json({
+        available: false,
+        message: "Flux vidéo vide."
+      });
+    }
+
+    const headersToForward = [
+      "content-type",
+      "content-length",
+      "content-range",
+      "accept-ranges",
+      "last-modified",
+      "etag"
+    ];
+
+    for (const name of headersToForward) {
+      const value = upstream.headers.get(name);
+      if (value) res.setHeader(name, value);
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.status(upstream.status);
+
+    const stream = Readable.fromWeb(upstream.body);
+
+    stream.on("error", error => {
+      console.error("AnimeDoc proxy stream error:", error.message);
+
+      if (!res.headersSent) {
+        res.status(502).end("Erreur du flux vidéo.");
+      } else {
+        res.destroy(error);
+      }
+    });
+
+    req.on("close", () => {
+      if (!res.writableEnded) stream.destroy();
+    });
+
+    stream.pipe(res);
+  } catch (error) {
+    console.error("AnimeDoc stream proxy error:", error.message);
+
+    if (!res.headersSent) {
+      res.status(502).json({
+        available: false,
+        message: "Erreur pendant le transfert du flux AnimeDoc."
+      });
+    } else {
+      res.destroy(error);
+    }
+  }
+});
 
 // ==========================================
 // ZANTHOR FLIX ULTRA - EXPLORER
@@ -2059,25 +1968,15 @@ app.get("/api/animedoc/media-sources", async (req, res) => {
 function explorerType(value) {
   const type = String(value || "movie").toLowerCase();
 
-  if (["movie", "film", "films"].includes(type)) {
-    return "movie";
-  }
-
-  if (["tv", "series", "serie", "series"].includes(type)) {
-    return "tv";
-  }
-
-  if (["anime", "animes", "animé", "animés"].includes(type)) {
-    return "anime";
-  }
+  if (["movie", "film", "films"].includes(type)) return "movie";
+  if (["tv", "series", "serie", "series"].includes(type)) return "tv";
+  if (["anime", "animes", "animé", "animés"].includes(type)) return "anime";
 
   return null;
 }
 
 function explorerCategory(item, type) {
-  if (type === "movie" || item.media_type === "movie") {
-    return "films";
-  }
+  if (type === "movie" || item.media_type === "movie") return "films";
 
   if (
     type === "anime" ||
@@ -2096,7 +1995,6 @@ function explorerCategory(item, type) {
 
 // ------------------------------------------
 // EXPLORER - FILMS A VENIR
-// /api/explorer/upcoming?type=movie&page=1
 // ------------------------------------------
 
 app.get("/api/explorer/upcoming", async (req, res) => {
@@ -2131,18 +2029,20 @@ app.get("/api/explorer/upcoming", async (req, res) => {
 
     const data = await tmdb(endpoint);
 
-    const results = (data.results || []).filter(item => {
-      const date = type === "movie"
-        ? item.release_date
-        : item.first_air_date;
-
-      return date && date >= today;
-    }).map(item => ({
-      ...item,
-      media_type: type === "movie" ? "movie" : "tv",
-      category: type === "movie" ? "films" :
-        type === "anime" ? "animes" : "series"
-    }));
+    const results = (data.results || [])
+      .filter(item => {
+        const date = type === "movie"
+          ? item.release_date
+          : item.first_air_date;
+        return date && date >= today;
+      })
+      .map(item => ({
+        ...item,
+        media_type: type === "movie" ? "movie" : "tv",
+        category: type === "movie"
+          ? "films"
+          : type === "anime" ? "animes" : "series"
+      }));
 
     return res.json({
       available: true,
@@ -2154,10 +2054,8 @@ app.get("/api/explorer/upcoming", async (req, res) => {
       results,
       source: "TMDB"
     });
-
   } catch (error) {
     console.error("Explorer upcoming error:", error);
-
     return res.status(500).json({
       available: false,
       error: "Impossible de charger les prochaines sorties."
@@ -2167,7 +2065,6 @@ app.get("/api/explorer/upcoming", async (req, res) => {
 
 // ------------------------------------------
 // EXPLORER - SERIES A VENIR
-// /api/explorer/series?page=1
 // ------------------------------------------
 
 app.get("/api/explorer/series", async (req, res) => {
@@ -2198,10 +2095,8 @@ app.get("/api/explorer/series", async (req, res) => {
       results,
       source: "TMDB"
     });
-
   } catch (error) {
     console.error("Explorer series error:", error);
-
     return res.status(500).json({
       available: false,
       error: "Impossible de charger les séries à venir."
@@ -2211,7 +2106,6 @@ app.get("/api/explorer/series", async (req, res) => {
 
 // ------------------------------------------
 // EXPLORER - ANIMES A VENIR
-// /api/explorer/anime?page=1
 // ------------------------------------------
 
 app.get("/api/explorer/anime", async (req, res) => {
@@ -2244,10 +2138,8 @@ app.get("/api/explorer/anime", async (req, res) => {
       results,
       source: "TMDB"
     });
-
   } catch (error) {
     console.error("Explorer anime error:", error);
-
     return res.status(500).json({
       available: false,
       error: "Impossible de charger les animés à venir."
@@ -2257,7 +2149,6 @@ app.get("/api/explorer/anime", async (req, res) => {
 
 // ------------------------------------------
 // EXPLORER - RECHERCHE
-// /api/explorer/search?q=naruto&type=anime
 // ------------------------------------------
 
 app.get("/api/explorer/search", async (req, res) => {
@@ -2293,7 +2184,6 @@ app.get("/api/explorer/search", async (req, res) => {
     }
 
     const data = await tmdb(endpoint);
-
     let results = data.results || [];
 
     if (type === "anime") {
@@ -2308,8 +2198,9 @@ app.get("/api/explorer/search", async (req, res) => {
     results = results.map(item => ({
       ...item,
       media_type: type === "movie" ? "movie" : "tv",
-      category: type === "movie" ? "films" :
-        type === "anime" ? "animes" : "series"
+      category: type === "movie"
+        ? "films"
+        : type === "anime" ? "animes" : "series"
     }));
 
     return res.json({
@@ -2322,10 +2213,8 @@ app.get("/api/explorer/search", async (req, res) => {
       results,
       source: "TMDB"
     });
-
   } catch (error) {
     console.error("Explorer search error:", error);
-
     return res.status(500).json({
       available: false,
       error: "Impossible d'effectuer la recherche Explorer."
@@ -2335,9 +2224,6 @@ app.get("/api/explorer/search", async (req, res) => {
 
 // ------------------------------------------
 // EXPLORER - DETAILS
-// /api/explorer/details/movie/ID
-// /api/explorer/details/series/ID
-// /api/explorer/details/anime/ID
 // ------------------------------------------
 
 app.get("/api/explorer/details/:type/:id", async (req, res) => {
@@ -2353,7 +2239,6 @@ app.get("/api/explorer/details/:type/:id", async (req, res) => {
     }
 
     const mediaType = type === "movie" ? "movie" : "tv";
-
     const data = await tmdb(
       `/${mediaType}/${id}?language=fr-FR&append_to_response=videos,credits`
     );
@@ -2361,18 +2246,17 @@ app.get("/api/explorer/details/:type/:id", async (req, res) => {
     return res.json({
       available: true,
       type,
-      category: type === "movie" ? "films" :
-        type === "anime" ? "animes" : "series",
+      category: type === "movie"
+        ? "films"
+        : type === "anime" ? "animes" : "series",
       details: {
         ...data,
         media_type: mediaType
       },
       source: "TMDB"
     });
-
   } catch (error) {
     console.error("Explorer details error:", error);
-
     return res.status(500).json({
       available: false,
       error: "Impossible de charger les détails."
@@ -2396,7 +2280,6 @@ app.use((req, res) => {
 
 app.use((error, req, res, next) => {
   console.error("Server error:", error);
-
   res.status(500).json({
     error: "Erreur interne du serveur."
   });
@@ -2410,26 +2293,15 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
   console.log("ZANTHOR FLIX ULTRA 4.3.0 ONLINE");
   console.log("================================");
-
   console.log(`Port: ${PORT}`);
 
-  console.log(
-    "TMDB:",
-    process.env.TMDB_TOKEN ? "READY" : "MISSING"
-  );
-
+  console.log("TMDB:", process.env.TMDB_TOKEN ? "READY" : "MISSING");
   console.log("Internet Archive: READY");
-
-  console.log(
-    "Highlightly:",
-    HIGHLIGHTLY_KEY ? "READY" : "MISSING"
-  );
-
+  console.log("Highlightly:", HIGHLIGHTLY_KEY ? "READY" : "MISSING");
   console.log(
     "Streaming Availability:",
     process.env.STREAMING_API_KEY ? "READY" : "MISSING"
   );
-
   console.log(
     "AnimeDoc:",
     process.env.ANIMEDOC_API_KEY ? "READY" : "MISSING"
@@ -2448,7 +2320,7 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("Anime Search: /api/animedoc/search?q=naruto");
   console.log("Anime Detail: /api/animedoc/detail");
   console.log("Anime Sources: /api/animedoc/media-sources");
+  console.log("Anime Stream: /api/animedoc/stream/:token");
   console.log("AnimeDoc Test: /animedoc-test");
-
   console.log("================================");
 });
