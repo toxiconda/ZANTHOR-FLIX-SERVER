@@ -2050,6 +2050,336 @@ app.get("/api/animedoc/media-sources", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// ZANTHOR FLIX ULTRA - EXPLORER
+// FILMS + SERIES + ANIME A VENIR
+// ==========================================
+
+function explorerType(value) {
+  const type = String(value || "movie").toLowerCase();
+
+  if (["movie", "film", "films"].includes(type)) {
+    return "movie";
+  }
+
+  if (["tv", "series", "serie", "series"].includes(type)) {
+    return "tv";
+  }
+
+  if (["anime", "animes", "animé", "animés"].includes(type)) {
+    return "anime";
+  }
+
+  return null;
+}
+
+function explorerCategory(item, type) {
+  if (type === "movie" || item.media_type === "movie") {
+    return "films";
+  }
+
+  if (
+    type === "anime" ||
+    (
+      item.genre_ids &&
+      item.genre_ids.includes(16) &&
+      item.origin_country &&
+      item.origin_country.includes("JP")
+    )
+  ) {
+    return "animes";
+  }
+
+  return "series";
+}
+
+// ------------------------------------------
+// EXPLORER - FILMS A VENIR
+// /api/explorer/upcoming?type=movie&page=1
+// ------------------------------------------
+
+app.get("/api/explorer/upcoming", async (req, res) => {
+  try {
+    const type = explorerType(req.query.type || "movie");
+    const page = getPage(req.query.page);
+
+    if (!type) {
+      return res.status(400).json({
+        available: false,
+        error: "Type invalide. Utilise movie, series ou anime."
+      });
+    }
+
+    const today = getHaitiDate();
+    let endpoint = "";
+
+    if (type === "movie") {
+      endpoint =
+        `/movie/upcoming?language=fr-FR&region=HT&page=${page}`;
+    } else {
+      const filters = type === "anime"
+        ? "&with_genres=16&with_origin_country=JP"
+        : "";
+
+      endpoint =
+        `/discover/tv?language=fr-FR` +
+        `&first_air_date.gte=${today}` +
+        `&sort_by=first_air_date.asc` +
+        `&include_adult=false${filters}&page=${page}`;
+    }
+
+    const data = await tmdb(endpoint);
+
+    const results = (data.results || []).filter(item => {
+      const date = type === "movie"
+        ? item.release_date
+        : item.first_air_date;
+
+      return date && date >= today;
+    }).map(item => ({
+      ...item,
+      media_type: type === "movie" ? "movie" : "tv",
+      category: type === "movie" ? "films" :
+        type === "anime" ? "animes" : "series"
+    }));
+
+    return res.json({
+      available: true,
+      type,
+      page,
+      date: today,
+      total_pages: data.total_pages || 0,
+      total_results: data.total_results || results.length,
+      results,
+      source: "TMDB"
+    });
+
+  } catch (error) {
+    console.error("Explorer upcoming error:", error);
+
+    return res.status(500).json({
+      available: false,
+      error: "Impossible de charger les prochaines sorties."
+    });
+  }
+});
+
+// ------------------------------------------
+// EXPLORER - SERIES A VENIR
+// /api/explorer/series?page=1
+// ------------------------------------------
+
+app.get("/api/explorer/series", async (req, res) => {
+  try {
+    const page = getPage(req.query.page);
+    const today = getHaitiDate();
+
+    const data = await tmdb(
+      `/discover/tv?language=fr-FR` +
+      `&first_air_date.gte=${today}` +
+      `&sort_by=first_air_date.asc` +
+      `&include_adult=false&page=${page}`
+    );
+
+    const results = (data.results || []).map(item => ({
+      ...item,
+      media_type: "tv",
+      category: "series"
+    }));
+
+    return res.json({
+      available: true,
+      type: "series",
+      page,
+      date: today,
+      total_pages: data.total_pages || 0,
+      total_results: data.total_results || results.length,
+      results,
+      source: "TMDB"
+    });
+
+  } catch (error) {
+    console.error("Explorer series error:", error);
+
+    return res.status(500).json({
+      available: false,
+      error: "Impossible de charger les séries à venir."
+    });
+  }
+});
+
+// ------------------------------------------
+// EXPLORER - ANIMES A VENIR
+// /api/explorer/anime?page=1
+// ------------------------------------------
+
+app.get("/api/explorer/anime", async (req, res) => {
+  try {
+    const page = getPage(req.query.page);
+    const today = getHaitiDate();
+
+    const data = await tmdb(
+      `/discover/tv?language=fr-FR` +
+      `&with_genres=16` +
+      `&with_origin_country=JP` +
+      `&first_air_date.gte=${today}` +
+      `&sort_by=first_air_date.asc` +
+      `&include_adult=false&page=${page}`
+    );
+
+    const results = (data.results || []).map(item => ({
+      ...item,
+      media_type: "tv",
+      category: "animes"
+    }));
+
+    return res.json({
+      available: true,
+      type: "anime",
+      page,
+      date: today,
+      total_pages: data.total_pages || 0,
+      total_results: data.total_results || results.length,
+      results,
+      source: "TMDB"
+    });
+
+  } catch (error) {
+    console.error("Explorer anime error:", error);
+
+    return res.status(500).json({
+      available: false,
+      error: "Impossible de charger les animés à venir."
+    });
+  }
+});
+
+// ------------------------------------------
+// EXPLORER - RECHERCHE
+// /api/explorer/search?q=naruto&type=anime
+// ------------------------------------------
+
+app.get("/api/explorer/search", async (req, res) => {
+  try {
+    const query = String(req.query.q || "").trim();
+    const type = explorerType(req.query.type || "movie");
+    const page = getPage(req.query.page);
+
+    if (query.length < 2 || query.length > 100) {
+      return res.status(400).json({
+        available: false,
+        error: "Entre un titre entre 2 et 100 caractères."
+      });
+    }
+
+    if (!type) {
+      return res.status(400).json({
+        available: false,
+        error: "Type de recherche invalide."
+      });
+    }
+
+    let endpoint = "";
+
+    if (type === "movie") {
+      endpoint =
+        `/search/movie?query=${encodeURIComponent(query)}` +
+        `&language=fr-FR&page=${page}&include_adult=false`;
+    } else {
+      endpoint =
+        `/search/tv?query=${encodeURIComponent(query)}` +
+        `&language=fr-FR&page=${page}&include_adult=false`;
+    }
+
+    const data = await tmdb(endpoint);
+
+    let results = data.results || [];
+
+    if (type === "anime") {
+      results = results.filter(item =>
+        Array.isArray(item.genre_ids) &&
+        item.genre_ids.includes(16) &&
+        Array.isArray(item.origin_country) &&
+        item.origin_country.includes("JP")
+      );
+    }
+
+    results = results.map(item => ({
+      ...item,
+      media_type: type === "movie" ? "movie" : "tv",
+      category: type === "movie" ? "films" :
+        type === "anime" ? "animes" : "series"
+    }));
+
+    return res.json({
+      available: true,
+      query,
+      type,
+      page,
+      total_pages: data.total_pages || 0,
+      total_results: results.length,
+      results,
+      source: "TMDB"
+    });
+
+  } catch (error) {
+    console.error("Explorer search error:", error);
+
+    return res.status(500).json({
+      available: false,
+      error: "Impossible d'effectuer la recherche Explorer."
+    });
+  }
+});
+
+// ------------------------------------------
+// EXPLORER - DETAILS
+// /api/explorer/details/movie/ID
+// /api/explorer/details/series/ID
+// /api/explorer/details/anime/ID
+// ------------------------------------------
+
+app.get("/api/explorer/details/:type/:id", async (req, res) => {
+  try {
+    const type = explorerType(req.params.type);
+    const id = String(req.params.id || "");
+
+    if (!type || !/^\d+$/.test(id)) {
+      return res.status(400).json({
+        available: false,
+        error: "Type ou identifiant invalide."
+      });
+    }
+
+    const mediaType = type === "movie" ? "movie" : "tv";
+
+    const data = await tmdb(
+      `/${mediaType}/${id}?language=fr-FR&append_to_response=videos,credits`
+    );
+
+    return res.json({
+      available: true,
+      type,
+      category: type === "movie" ? "films" :
+        type === "anime" ? "animes" : "series",
+      details: {
+        ...data,
+        media_type: mediaType
+      },
+      source: "TMDB"
+    });
+
+  } catch (error) {
+    console.error("Explorer details error:", error);
+
+    return res.status(500).json({
+      available: false,
+      error: "Impossible de charger les détails."
+    });
+  }
+});
+
 // ==========================================
 // ROUTE INCONNUE
 // ==========================================
