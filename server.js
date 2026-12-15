@@ -704,26 +704,26 @@ app.get("/", (req, res) => {
       "AnimeDoc Anime",
       "AnimeDoc Stream Proxy"
     ],
-    routes: {
-      catalog: "/api/catalog",
-      search: "/api/search?q=batman",
-      archiveSearch: "/api/archive/search?q=film",
-      archivePlayback: "/api/archive/TheGeneral",
-      moviePlayback: "/api/playback/movie/ID",
-      seriesPlayback: "/api/playback/tv/ID",
-      episodePlayback: "/api/playback/tv/ID/SEASON/EPISODE",
-      animeSearch: "/api/animedoc/search?q=naruto",
-      animeDetail: "/api/animedoc/detail?detailPath=DETAIL_PATH",
-      animeSources: "/api/animedoc/media-sources",
-      animeStream: "/api/animedoc/stream/TOKEN",
-      sportsHealth: "/api/sports/health",
-      sportsLive: "/api/sports/live",
-      sportsToday: "/api/sports/today",
-      health: "/api/health"
-      peertubeHealth: "/api/peertube/health", 
-      peertubeSearch: "/api/peertube/search?q=sintel",
-      peertubeDetails: "/api/peertube/details/UUID"
-    }
+routes: {
+  catalog: "/api/catalog",
+  search: "/api/search?q=batman",
+  archiveSearch: "/api/archive/search?q=film",
+  archivePlayback: "/api/archive/TheGeneral",
+  moviePlayback: "/api/playback/movie/ID",
+  seriesPlayback: "/api/playback/tv/ID",
+  episodePlayback: "/api/playback/tv/ID/SEASON/EPISODE",
+  animeSearch: "/api/animedoc/search?q=naruto",
+  animeDetail: "/api/animedoc/detail?detailPath=DETAIL_PATH",
+  animeSources: "/api/animedoc/media-sources",
+  animeStream: "/api/animedoc/stream/TOKEN",
+  sportsHealth: "/api/sports/health",
+  sportsLive: "/api/sports/live",
+  sportsToday: "/api/sports/today",
+  health: "/api/health",
+  peertubeHealth: "/api/peertube/health",
+  peertubeSearch: "/api/peertube/search?q=sintel",
+  peertubeDetails: "/api/peertube/details/UUID"
+}
   });
 });
 
@@ -740,7 +740,7 @@ app.get("/api/health", (req, res) => {
     archive: "available",
     highlightly: Boolean(HIGHLIGHTLY_KEY),
     animedoc: Boolean(process.env.ANIMEDOC_API_KEY),
-    streaming: Boolean(process.env.STREAMING_API_KEY)
+    streaming: Boolean(process.env.STREAMING_API_KEY),
     peertube: "configured"
   });
 });
