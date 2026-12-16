@@ -51,6 +51,24 @@ if(firebaseReady()){
  try{firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();$('firebaseStatus').textContent='Les avis communautaires sont connectés.';db.ref('zanthorFlix/reviews').on('value',renderReviews,err=>{$('firebaseStatus').textContent='Erreur de lecture des avis : '+err.message;});auth.onAuthStateChanged(user=>{currentUser=user;$('loginBtn').textContent=user?'Connecté : '+(user.displayName||'Compte Google'):'Se connecter avec Google';$('reviewArea').classList.toggle('hidden',!user);});}
  catch(e){$('firebaseStatus').textContent='Configuration Firebase incorrecte : '+e.message;}
 }else{$('firebaseStatus').textContent='Configuration Firebase à compléter dans index.html (voir le guide README).';$('reviewList').innerHTML='<div class="empty">Les avis seront visibles ici après activation de Firebase Realtime Database.</div>';}
-$('loginBtn').addEventListener('click',async()=>{if(!auth){toast('Configurez Firebase avant de vous connecter.');return;}try{const provider=new firebase.auth.GoogleAuthProvider();await auth.signInWithPopup(provider);}catch(e){toast('Connexion impossible : '+e.message);}});
+// Sur Android/mobile, utiliser le flux redirect plutôt qu'une fenêtre popup.
+// Firebase reprend le résultat automatiquement au retour sur cette page.
+auth.getRedirectResult().then(result=>{
+ if(result && result.user){
+  $('firebaseStatus').textContent='Connexion Google réussie.';
+ }
+}).catch(e=>{
+ $('firebaseStatus').textContent='Erreur de connexion Google : '+(e.message||e.code||'erreur inconnue');
+});
+$('loginBtn').addEventListener('click',async()=>{
+ if(!auth){toast('Configurez Firebase avant de vous connecter.');return;}
+ try{
+  const provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  await auth.signInWithRedirect(provider);
+ }catch(e){
+  toast('Connexion impossible : '+(e.message||e.code||'erreur inconnue'));
+ }
+});
 $('submitReview').addEventListener('click',async()=>{if(!currentUser){toast('Connectez-vous avec Google.');return;}if(!selectedRating){toast('Choisissez une note de 1 à 5 étoiles.');return;}const comment=$('comment').value.trim();if(comment.length<3){toast('Écrivez un commentaire de 3 caractères minimum.');return;}if(comment.length>600){toast('Commentaire trop long.');return;}try{await db.ref('zanthorFlix/reviews/'+currentUser.uid).set({uid:currentUser.uid,displayName:currentUser.displayName||'Utilisateur',rating:selectedRating,comment:comment,updatedAt:firebase.database.ServerValue.TIMESTAMP});$('comment').value='';toast('Merci ! Votre avis a été publié.');}catch(e){toast('Publication impossible : '+e.message);}});
 </script></body></html>
