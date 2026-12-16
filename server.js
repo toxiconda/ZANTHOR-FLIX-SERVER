@@ -762,7 +762,9 @@ app.get("/", (req, res) => {
       health: "/api/health",
       peertubeHealth: "/api/peertube/health",
       peertubeSearch: "/api/peertube/search?q=sintel",
-      peertubeDetails: "/api/peertube/details/UUID"
+      peertubeDetails: "/api/peertube/details/UUID",
+      appUpdate: "/api/app-update",
+      appDownload: "/downloads/zanthor-flix.apk"
     }
   });
 });
@@ -2567,157 +2569,61 @@ app.get("/api/peertube/details/:uuid", async (req, res) => {
   }
 });
 
-
 // ==========================================
-// ZANTHOR FLIX SMART LINKS V1
-// WHATSAPP + ANDROID APP LINKS
-// ==========================================
-
-const SMART_LINK_HOST = "zanthor-flix-server.onrender.com";
-const ANDROID_PACKAGE = "com.zfantom.zanthorflix";
-
-// Convertit le texte en HTML sécurisé
-function smartEscapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-// ==========================================
-// ANDROID APP LINKS - VERIFICATION
+// ZANTHOR FLIX - APK AUTO UPDATE (FORCED)
+// Déposer le fichier APK dans ./downloads/zanthor-flix.apk
+// Configurer les variables Render décrites dans le guide.
 // ==========================================
 
-app.get("/.well-known/assetlinks.json", (req, res) => {
-  const fingerprints = String(
-    process.env.ANDROID_SHA256_CERT_FINGERPRINTS || ""
-  )
-    .split(",")
-    .map(value => value.trim())
-    .filter(value =>
-      /^([A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}$/.test(value)
-    );
+app.use(
+  "/downloads",
+  express.static("downloads", {
+    dotfiles: "deny",
+    index: false,
+    fallthrough: true,
+    maxAge: "1h"
+  })
+);
 
-  if (fingerprints.length === 0) {
+app.get("/api/app-update", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+
+  const version = String(process.env.ZANTHOR_APP_VERSION || "").trim();
+  const versionCode = Number.parseInt(
+    String(process.env.ZANTHOR_APP_VERSION_CODE || ""),
+    10
+  );
+  const downloadUrl = String(
+    process.env.ZANTHOR_APP_APK_URL ||
+    "https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk"
+  ).trim();
+  const changelog = String(
+    process.env.ZANTHOR_APP_CHANGELOG || "Améliorations et corrections."
+  ).trim();
+
+  if (
+    !version ||
+    !Number.isInteger(versionCode) ||
+    versionCode < 1 ||
+    !/^https:\/\//i.test(downloadUrl)
+  ) {
     return res.status(503).json({
       available: false,
-      message: "ANDROID_SHA256_CERT_FINGERPRINTS manquant sur Render."
+      error: "Mise à jour non configurée sur le serveur."
     });
   }
 
-  res.setHeader("Cache-Control", "public, max-age=300");
-
-  return res.json([{
-    relation: [
-      "delegate_permission/common.handle_all_urls"
-    ],
-    target: {
-      namespace: "android_app",
-      package_name: ANDROID_PACKAGE,
-      sha256_cert_fingerprints: fingerprints
-    }
-  }]);
-});
-
-// ==========================================
-// SMART LINKS - MOVIE / TV
-// ==========================================
-
-app.get("/open/watch/:type/:id", async (req, res) => {
-  try {
-    const type = String(req.params.type || "").toLowerCase();
-    const id = String(req.params.id || "");
-
-    if (!["movie", "tv"].includes(type) || !/^\d+$/.test(id)) {
-      return res.status(400).send("Lien ZANTHOR FLIX invalide.");
-    }
-
-    const rawTitle = String(req.query.title || "").slice(0, 150);
-    const title = smartEscapeHTML(rawTitle || "Contenu ZANTHOR FLIX");
-
-    const category = type === "tv" ? "series" : "movie";
-
-    const appDeepLink =
-      `zanthorflix://watch/${type}/${id}` +
-      `?title=${encodeURIComponent(rawTitle || "")}` +
-      `&category=${category}`;
-
-    const httpsLink =
-      `https://${SMART_LINK_HOST}/open/watch/${type}/${id}` +
-      `?title=${encodeURIComponent(rawTitle || "")}`;
-
-    res.setHeader("Cache-Control", "no-store");
-
-    return res.type("html").send(`<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#050505">
-<title>${title} - ZANTHOR FLIX</title>
-<style>
-*{box-sizing:border-box}
-body{
-  margin:0;min-height:100vh;
-  display:flex;align-items:center;justify-content:center;
-  background:#050505;color:white;
-  font-family:Arial,sans-serif;padding:20px
-}
-.card{
-  width:100%;max-width:420px;
-  background:#101010;border:1px solid #252525;
-  border-radius:18px;padding:30px 22px;text-align:center
-}
-.logo{color:#00e676;font-size:25px;font-weight:900}
-h2{margin-top:30px}
-p{color:#aaa;line-height:1.6}
-a{
-  display:block;padding:16px;margin-top:20px;
-  border-radius:10px;text-decoration:none;
-  background:#00c853;color:#000;font-weight:bold
-}
-small{display:block;color:#777;margin-top:20px}
-</style>
-</head>
-<body>
-<div class="card">
-  <div class="logo">ZANTHOR FLIX</div>
-  <h2>${title}</h2>
-  <p>Ouvre ce contenu directement dans ton application ZANTHOR FLIX.</p>
-  <a href="${appDeepLink}">OUVRIR DANS L'APPLICATION</a>
-  <small>Si l'application n'est pas installée, installe ZANTHOR FLIX pour continuer.</small>
-</div>
-</body>
-</html>`);
-
-  } catch (error) {
-    console.error("Smart Link error:", error.message);
-
-    return res.status(500).send("Erreur Smart Link ZANTHOR FLIX.");
-  }
-});
-
-// ==========================================
-// SMART LINKS - STATUS
-// ==========================================
-
-app.get("/api/smart-links/health", (req, res) => {
-  res.json({
+  return res.json({
     available: true,
-    system: "ZANTHOR FLIX SMART LINKS",
-    version: "1.0.0",
-    domain: SMART_LINK_HOST,
-    package: ANDROID_PACKAGE,
-    androidFingerprintConfigured:
-      Boolean(process.env.ANDROID_SHA256_CERT_FINGERPRINTS),
-    routes: {
-      movie: "/open/watch/movie/ID",
-      series: "/open/watch/tv/ID",
-      assetlinks: "/.well-known/assetlinks.json"
-    }
+    app: "ZANTHOR FLIX ULTRA",
+    version,
+    versionCode,
+    downloadUrl,
+    forceUpdate: String(process.env.ZANTHOR_FORCE_UPDATE || "true").toLowerCase() !== "false",
+    changelog,
+    publishedAt: process.env.ZANTHOR_APP_PUBLISHED_AT || new Date().toISOString()
   });
 });
 
