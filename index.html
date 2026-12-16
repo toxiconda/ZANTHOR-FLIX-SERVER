@@ -27,13 +27,13 @@
 <script>
 /* CONFIGURATION : remplacez les valeurs ci-dessous par la configuration Web Firebase du projet ZANTHOR FLIX. */
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCDxKegh3JqzNOolukHhpXaNKHcQq2rJbE",
-  authDomain: "zanthor-flix.firebaseapp.com",
-  databaseURL: "https://zanthor-flix-default-rtdb.firebaseio.com",
-  projectId: "zanthor-flix",
-  storageBucket: "zanthor-flix.firebasestorage.app",
-  messagingSenderId: "912363296162",
-  appId: "1:912363296162:web:281ef4698617a438674efb"
+  apiKey: "REMPLACER_API_KEY",
+  authDomain: "REMPLACER_PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://REMPLACER_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId: "REMPLACER_PROJECT_ID",
+  storageBucket: "REMPLACER_PROJECT_ID.appspot.com",
+  messagingSenderId: "REMPLACER_MESSAGING_SENDER_ID",
+  appId: "REMPLACER_APP_ID"
 };
 const UPDATE_API = "https://zanthor-flix-server.onrender.com/api/app-update";
 const FALLBACK_APK = "https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk";
@@ -43,32 +43,16 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block'
 $('year').textContent=new Date().getFullYear();
 $('downloadBtn').href=FALLBACK_APK;
 fetch(UPDATE_API,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(data&&data.available){$('versionName').textContent='Version '+(data.version||'actuelle');$('versionCode').textContent='Code de version : '+(data.versionCode||'—');$('changelog').textContent=data.changelog||'Améliorations et corrections.';if(data.downloadUrl&&data.downloadUrl.startsWith('https://'))$('downloadBtn').href=data.downloadUrl;}}).catch(()=>{});
-function firebaseReady(){return !!FIREBASE_CONFIG.apiKey&&!!FIREBASE_CONFIG.projectId&&!!FIREBASE_CONFIG.databaseURL;}
+function firebaseReady(){return FIREBASE_CONFIG.apiKey!=="REMPLACER_API_KEY"&&FIREBASE_CONFIG.projectId!=="REMPLACER_PROJECT_ID"&&FIREBASE_CONFIG.databaseURL.indexOf('REMPLACER')===-1;}
 function setRating(n){selectedRating=n;document.querySelectorAll('.star').forEach(b=>b.classList.toggle('active',Number(b.dataset.value)<=n));}
 document.querySelectorAll('.star').forEach(b=>b.addEventListener('click',()=>setRating(Number(b.dataset.value))));
 function renderReviews(snapshot){const list=$('reviewList');list.innerHTML='';let total=0,count=0;const items=[];snapshot.forEach(child=>{const v=child.val();if(v&&Number(v.rating)>=1&&Number(v.rating)<=5){items.push(v);total+=Number(v.rating);count++;}});items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));$('average').textContent=count?(total/count).toFixed(1)+'/5':'—';$('reviewCount').textContent=count+(count>1?' avis':' avis');if(!count){list.innerHTML='<div class="empty">Aucun avis pour le moment. Soyez le premier à donner votre avis.</div>';return;}items.slice(0,60).forEach(v=>{const el=document.createElement('article');el.className='review';const name=document.createElement('strong');name.textContent=v.displayName||'Utilisateur';const date=document.createElement('small');date.textContent=' · '+(v.updatedAt?new Date(v.updatedAt).toLocaleDateString('fr-FR'):'');const stars=document.createElement('div');stars.className='rating';stars.textContent='★'.repeat(v.rating)+'☆'.repeat(5-v.rating);const body=document.createElement('p');body.textContent=v.comment||'';el.append(name,date,stars,body);list.appendChild(el);});}
 if(firebaseReady()){
- try{firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();$('firebaseStatus').textContent='Les avis communautaires sont connectés.';db.ref('zanthorFlix/reviews').on('value',renderReviews,err=>{$('firebaseStatus').textContent='Erreur de lecture des avis : '+err.message;});auth.onAuthStateChanged(user=>{currentUser=user;$('loginBtn').textContent=user?'Connecté : '+(user.displayName||'Compte Google'):'Se connecter avec Google';$('reviewArea').classList.toggle('hidden',!user);});}
+ try{firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();$('firebaseStatus').textContent='Les avis communautaires sont connectés.';db.ref('zanthorFlix/reviews').on('value',renderReviews,err=>{$('firebaseStatus').textContent='Erreur de lecture des avis : '+err.message;});auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err=>{console.warn('Persistence Firebase:',err);});
+ auth.onAuthStateChanged(user=>{currentUser=user;$('loginBtn').textContent=user?'Connecté : '+(user.displayName||user.email||'Compte Google'):'Se connecter avec Google';$('loginBtn').disabled=false;$('reviewArea').classList.toggle('hidden',!user);if(user){$('firebaseStatus').textContent='Connecté avec Google. Vous pouvez publier votre avis.';}else{$('firebaseStatus').textContent='Les avis communautaires sont connectés. Connectez-vous pour publier un avis.';}});
+ auth.getRedirectResult().then(result=>{if(result&&result.user){currentUser=result.user;toast('Connexion Google réussie.');}}).catch(err=>{console.error('Résultat Google Redirect:',err);toast('Connexion Google impossible : '+(err.message||err.code));});}
  catch(e){$('firebaseStatus').textContent='Configuration Firebase incorrecte : '+e.message;}
 }else{$('firebaseStatus').textContent='Configuration Firebase à compléter dans index.html (voir le guide README).';$('reviewList').innerHTML='<div class="empty">Les avis seront visibles ici après activation de Firebase Realtime Database.</div>';}
-// Sur Android/mobile, utiliser le flux redirect plutôt qu'une fenêtre popup.
-// Firebase reprend le résultat automatiquement au retour sur cette page.
-auth.getRedirectResult().then(result=>{
- if(result && result.user){
-  $('firebaseStatus').textContent='Connexion Google réussie.';
- }
-}).catch(e=>{
- $('firebaseStatus').textContent='Erreur de connexion Google : '+(e.message||e.code||'erreur inconnue');
-});
-$('loginBtn').addEventListener('click',async()=>{
- if(!auth){toast('Configurez Firebase avant de vous connecter.');return;}
- try{
-  const provider=new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({prompt:'select_account'});
-  await auth.signInWithRedirect(provider);
- }catch(e){
-  toast('Connexion impossible : '+(e.message||e.code||'erreur inconnue'));
- }
-});
+$('loginBtn').addEventListener('click',async()=>{if(!auth){toast('Configurez Firebase avant de vous connecter.');return;}if(currentUser){toast('Vous êtes déjà connecté.');return;}try{$('loginBtn').disabled=true;$('loginBtn').textContent='Redirection vers Google…';const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await auth.signInWithRedirect(provider);}catch(e){$('loginBtn').disabled=false;$('loginBtn').textContent='Se connecter avec Google';toast('Connexion impossible : '+(e.message||e.code));}});
 $('submitReview').addEventListener('click',async()=>{if(!currentUser){toast('Connectez-vous avec Google.');return;}if(!selectedRating){toast('Choisissez une note de 1 à 5 étoiles.');return;}const comment=$('comment').value.trim();if(comment.length<3){toast('Écrivez un commentaire de 3 caractères minimum.');return;}if(comment.length>600){toast('Commentaire trop long.');return;}try{await db.ref('zanthorFlix/reviews/'+currentUser.uid).set({uid:currentUser.uid,displayName:currentUser.displayName||'Utilisateur',rating:selectedRating,comment:comment,updatedAt:firebase.database.ServerValue.TIMESTAMP});$('comment').value='';toast('Merci ! Votre avis a été publié.');}catch(e){toast('Publication impossible : '+e.message);}});
 </script></body></html>
