@@ -27,13 +27,13 @@
 <script>
 /* CONFIGURATION : remplacez les valeurs ci-dessous par la configuration Web Firebase du projet ZANTHOR FLIX. */
 const FIREBASE_CONFIG = {
-  apiKey: "REMPLACER_API_KEY",
-  authDomain: "REMPLACER_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://REMPLACER_PROJECT_ID-default-rtdb.firebaseio.com",
-  projectId: "REMPLACER_PROJECT_ID",
-  storageBucket: "REMPLACER_PROJECT_ID.appspot.com",
-  messagingSenderId: "REMPLACER_MESSAGING_SENDER_ID",
-  appId: "REMPLACER_APP_ID"
+  apiKey: "AIzaSyCDxKegh3JqzNOolukHhpXaNKHcQq2rJbE",
+  authDomain: "zanthor-flix.firebaseapp.com",
+  databaseURL: "https://zanthor-flix-default-rtdb.firebaseio.com",
+  projectId: "zanthor-flix",
+  storageBucket: "zanthor-flix.firebasestorage.app",
+  messagingSenderId: "912363296162",
+  appId: "1:912363296162:web:281ef4698617a438674efb"
 };
 const UPDATE_API = "https://zanthor-flix-server.onrender.com/api/app-update";
 const FALLBACK_APK = "https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk";
@@ -43,7 +43,7 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block'
 $('year').textContent=new Date().getFullYear();
 $('downloadBtn').href=FALLBACK_APK;
 fetch(UPDATE_API,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(data&&data.available){$('versionName').textContent='Version '+(data.version||'actuelle');$('versionCode').textContent='Code de version : '+(data.versionCode||'—');$('changelog').textContent=data.changelog||'Améliorations et corrections.';if(data.downloadUrl&&data.downloadUrl.startsWith('https://'))$('downloadBtn').href=data.downloadUrl;}}).catch(()=>{});
-function firebaseReady(){return FIREBASE_CONFIG.apiKey!=="REMPLACER_API_KEY"&&FIREBASE_CONFIG.projectId!=="REMPLACER_PROJECT_ID"&&FIREBASE_CONFIG.databaseURL.indexOf('REMPLACER')===-1;}
+function firebaseReady(){return !!FIREBASE_CONFIG.apiKey&&!!FIREBASE_CONFIG.projectId&&!!FIREBASE_CONFIG.databaseURL;}
 function setRating(n){selectedRating=n;document.querySelectorAll('.star').forEach(b=>b.classList.toggle('active',Number(b.dataset.value)<=n));}
 document.querySelectorAll('.star').forEach(b=>b.addEventListener('click',()=>setRating(Number(b.dataset.value))));
 function renderReviews(snapshot){const list=$('reviewList');list.innerHTML='';let total=0,count=0;const items=[];snapshot.forEach(child=>{const v=child.val();if(v&&Number(v.rating)>=1&&Number(v.rating)<=5){items.push(v);total+=Number(v.rating);count++;}});items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));$('average').textContent=count?(total/count).toFixed(1)+'/5':'—';$('reviewCount').textContent=count+(count>1?' avis':' avis');if(!count){list.innerHTML='<div class="empty">Aucun avis pour le moment. Soyez le premier à donner votre avis.</div>';return;}items.slice(0,60).forEach(v=>{const el=document.createElement('article');el.className='review';const name=document.createElement('strong');name.textContent=v.displayName||'Utilisateur';const date=document.createElement('small');date.textContent=' · '+(v.updatedAt?new Date(v.updatedAt).toLocaleDateString('fr-FR'):'');const stars=document.createElement('div');stars.className='rating';stars.textContent='★'.repeat(v.rating)+'☆'.repeat(5-v.rating);const body=document.createElement('p');body.textContent=v.comment||'';el.append(name,date,stars,body);list.appendChild(el);});}
