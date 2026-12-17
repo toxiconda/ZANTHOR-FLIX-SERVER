@@ -16,10 +16,6 @@
 .real-shot img{display:block;width:220px;height:auto;aspect-ratio:720/1600;object-fit:contain;background:#080808;border:1px solid #383039;border-radius:17px}
 .real-shot figcaption{padding:9px 2px 0;color:#e8eaed;font-size:14px;font-weight:600;text-align:center}
 @media(max-width:430px){.appicon-img{width:92px;height:92px}.brandmark-img{width:38px;height:38px}}
-
-.stat strong{font-variant-numeric:tabular-nums}
-.score{font-variant-numeric:tabular-nums}
-.about-text{line-height:1.75;margin:0 0 14px}
 </style></head>
 <body>
 <header><div class="page top"><a class="back" href="#accueil" aria-label="Accueil">‹</a><div class="brand"><img class="brandmark-img" src="assets/zanthor-app-icon.png" alt="Icône ZANTHOR FLIX ULTRA"><div>ZANTHOR FLIX <span style="color:var(--red)">ULTRA</span><small>Application officielle</small></div></div><button class="more" id="shareBtn" aria-label="Partager">⋮</button></div></header>
@@ -38,268 +34,27 @@
 <section class="section" id="nouveautes"><div class="section-title">Nouveautés <span style="color:var(--blue);font-size:14px">●</span></div><span class="notice" id="releaseDate">Dernière mise à jour : version actuelle</span><div class="whatsnew"><strong id="versionName">ZANTHOR FLIX ULTRA</strong><span id="versionCode">Version actuelle</span><p id="changelog">Corrections de bugs et améliorations.</p></div></section>
 <section class="section" id="noter"><h2 class="rate-title">Noter cette appli</h2><p class="rate-sub">Faites part de vos impressions à d’autres utilisateurs</p><div class="rate-stars" id="stars"><button data-value="1" aria-label="1 étoile">☆</button><button data-value="2" aria-label="2 étoiles">☆</button><button data-value="3" aria-label="3 étoiles">☆</button><button data-value="4" aria-label="4 étoiles">☆</button><button data-value="5" aria-label="5 étoiles">☆</button></div><a class="write" href="#avis" id="writeReview">Rédigez un avis</a></section>
 <section class="section"><div class="section-title">Prise en charge de l’appli <span class="arrow">⌄</span></div><div class="support"><div class="support-icon">✦</div><div><h3>Besoin d’aide avec ZANTHOR FLIX ?</h3><p>Consultez les informations de l’application et contactez l’équipe en cas de difficulté avec l’installation ou une mise à jour.</p><a href="mailto:zanthorflix.support@gmail.com">Contacter l’assistance　›</a></div></div></section>
-<section class="section" id="apropos">
- <div class="section-title">À propos de l’application <span class="arrow">›</span></div>
- <div class="about">ZANTHOR FLIX ULTRA</div>
- <p class="about-text">
-  ZANTHOR FLIX ULTRA est une application Android de divertissement développée sous l’identité Z-FANTOM.
-  Elle a pour objectif de réunir dans une interface simple et pratique plusieurs espaces de découverte
-  audiovisuelle : films, séries, épisodes, animés et contenus sportifs, selon la disponibilité des catalogues
-  et des services sources intégrés.
- </p>
- <p class="about-text">
-  L’application est conçue pour faciliter l’exploration des contenus. Les utilisateurs peuvent parcourir
-  les différentes rubriques, consulter les informations disponibles sur un programme et accéder aux options
-  de lecture ou de téléchargement lorsqu’une source les propose. Certaines fonctions peuvent varier selon
-  le contenu, la région, la connexion Internet et la disponibilité des fournisseurs externes.
- </p>
- <p class="about-text">
-  <strong>Films et séries :</strong> découvrez des programmes classés par catégories et explorez les fiches
-  disponibles. Pour les séries, les saisons et les épisodes peuvent être présentés lorsque les données de
-  la source le permettent.
- </p>
- <p class="about-text">
-  <strong>Animés :</strong> retrouvez un espace consacré aux animés et aux épisodes disponibles. La qualité,
-  la lecture et les options proposées dépendent de la source utilisée pour chaque élément.
- </p>
- <p class="about-text">
-  <strong>Sports :</strong> consultez les espaces sportifs et les informations accessibles dans l’application.
-  Les événements et données affichés dépendent des services partenaires et de leur disponibilité.
- </p>
- <p class="about-text">
-  <strong>Téléchargements :</strong> lorsque cette option est proposée, l’application peut permettre de
-  retrouver les éléments téléchargés dans un espace dédié. Respectez toujours les droits d’auteur, les
-  conditions des plateformes sources et les règles applicables dans votre pays.
- </p>
- <p class="about-text">
-  <strong>Évolution et mises à jour :</strong> ZANTHOR FLIX ULTRA peut recevoir des améliorations, des
-  corrections et de nouvelles fonctionnalités. Consultez la rubrique « Nouveautés » de cette page pour
-  connaître les informations de la version publiée. Installez les mises à jour provenant uniquement des
-  canaux officiels.
- </p>
- <p class="about-text">
-  <strong>Connexion et assistance :</strong> si vous rencontrez un problème d’installation, de lecture,
-  de navigation ou de mise à jour, contactez l’équipe à l’adresse indiquée dans la rubrique d’assistance.
-  Vous pouvez également laisser une note et un commentaire afin de partager votre expérience avec la
-  communauté.
- </p>
- <p class="about-text">
-  ZANTHOR FLIX ULTRA dépend en partie de services et de sources externes. Z-FANTOM ne garantit donc pas
-  que chaque catalogue, lien, flux ou événement soit disponible en permanence. L’application et son site
-  officiel peuvent évoluer au fil des versions.
- </p>
- <div class="pills"><span>Version <b id="aboutVersion">—</b></span><span>Android</span><span>Z-FANTOM</span></div>
-</section>
+<section class="section" id="apropos"><div class="section-title">À propos de l’appli <span class="arrow">›</span></div><div class="about">ZANTHOR FLIX ULTRA</div><p class="about-text">ZANTHOR FLIX ULTRA est une application Android de divertissement proposant des rubriques films, séries, épisodes, animés et sports selon la disponibilité des sources. Les catalogues et flux dépendent des services sources et de leurs conditions d’accès.</p><div class="pills"><span>Version <b id="aboutVersion">—</b></span><span>Android</span><span>Z-FANTOM</span></div></section>
 <section class="section" id="avis"><div class="section-title">Notes et avis <span class="arrow">›</span></div><p class="sub">Les avis de la communauté ZANTHOR FLIX</p><p class="rating-info">Les avis sont publiés par les utilisateurs connectés à leur compte Google.</p><div class="rating-summary"><div class="average"><span id="average">—</span><small><span style="color:var(--blue)">★★★★★</span><br><span id="ratingTotal">0 avis</span></small></div><div class="bars"><div class="barrow">5<div class="bar"><i id="bar5"></i></div></div><div class="barrow">4<div class="bar"><i id="bar4"></i></div></div><div class="barrow">3<div class="bar"><i id="bar3"></i></div></div><div class="barrow">2<div class="bar"><i id="bar2"></i></div></div><div class="barrow">1<div class="bar"><i id="bar1"></i></div></div></div></div>
  <div class="review-head"><div><div class="notice">NOTE MOYENNE</div><div class="score"><span id="averageSmall">—</span> <span style="color:var(--blue)">★</span></div><div class="notice" id="reviewCount">Aucun avis</div></div><button class="btn" id="loginBtn">Se connecter avec Google</button></div>
- <div id="reviewArea" class="hidden"><div class="review-form"><label for="comment">Votre commentaire</label><textarea id="comment" maxlength="600" placeholder="Partagez votre expérience avec ZANTHOR FLIX ULTRA…"></textarea><button class="btn primary" id="submitReview">Publier mon avis</button><div class="notice">Un seul avis par compte Google. Vous pouvez modifier votre avis en le publiant à nouveau.</div></div></div><div class="notice" id="firebaseStatus">Connexion aux avis communautaires…</div><div class="review-list" id="reviewList"><div class="empty">Chargement des avis…</div></div>
+ <div id="reviewArea" class="hidden"><div class="review-form"><label for="comment">Votre commentaire</label><textarea id="comment" maxlength="600" placeholder="Partagez votre expérience avec ZANTHOR FLIX ULTRA…"></textarea><button class="btn primary" id="submitReview">Publier mon avis</button><div class="notice">Un seul avis par compte Google. Vous pouvez modifier votre avis en le publiant à nouveau.</div></div></div><div class="notice" id="firebaseStatus">Connexion à Firebase V2 et aux avis communautaires…</div><div class="review-list" id="reviewList"><div class="empty">Chargement des avis…</div></div>
 </section>
-<section class="section" id="telecharger"><div class="section-title">Télécharger l’application</div><p class="sub">Installez la version officielle de ZANTHOR FLIX ULTRA sur Android.</p><a class="btn primary" style="width:100%" id="downloadBottom" href="https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk">Télécharger et installer</a><p class="notice">Android peut demander une confirmation avant l’installation.</p></section>
+<section class="section" id="telecharger"><div class="section-title">Télécharger l’application</div><p class="sub">Installez la version officielle de ZANTHOR FLIX ULTRA sur Android. Le clic sur Télécharger lance le fichier APK ; il ne confirme pas que l’application est installée.</p><a class="btn primary" style="width:100%" id="downloadBottom" href="https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk">Télécharger et installer</a><p class="notice">Android peut demander une confirmation avant l’installation. Le nombre de clics et le nombre d’installations sont deux mesures différentes.</p></section>
 </main><footer><div class="page">© <span id="year"></span> ZANTHOR FLIX ULTRA · Site officiel<br>Utilisez uniquement les contenus et services auxquels vous êtes autorisé à accéder.</div></footer><div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
-const FIREBASE_CONFIG={apiKey:"AIzaSyCDxKegh3JqzNOolukHhpXaNKHcQq2rJbE",authDomain:"zanthor-flix.firebaseapp.com",databaseURL:"https://zanthor-flix-default-rtdb.firebaseio.com",projectId:"zanthor-flix",storageBucket:"zanthor-flix.firebasestorage.app",messagingSenderId:"912363296162",appId:"1:912363296162:web:281ef4698617a438674efb"};
+const FIREBASE_CONFIG={apiKey:"AIzaSyCPHxTWJs_h7qKuRV6dbw-nt0lR1KvO7UE",authDomain:"zanthor-flix-ultra-v2.firebaseapp.com",databaseURL:"https://zanthor-flix-ultra-v2-default-rtdb.firebaseio.com",projectId:"zanthor-flix-ultra-v2",storageBucket:"zanthor-flix-ultra-v2.firebasestorage.app",messagingSenderId:"341429240952",appId:"1:341429240952:web:524cf352f87dea7b2e598d"};
 const UPDATE_API="https://zanthor-flix-server.onrender.com/api/app-update";const FALLBACK_APK="https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk";
-let auth=null,db=null,currentUser=null,selectedRating=0,googleSignInInProgress=false;const $=id=>document.getElementById(id);const STATS_ROOT='zanthorFlix/siteStats';
+let auth=null,db=null,currentUser=null,selectedRating=0;const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',3500)}
 $('year').textContent=new Date().getFullYear();$('downloadBtn').href=FALLBACK_APK;$('downloadBottom').href=FALLBACK_APK;
 fetch(UPDATE_API,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(!d)return;const v=d.version||'Version actuelle';$('versionName').textContent=v;$('versionCode').textContent='Code de version : '+(d.versionCode||'—');$('aboutVersion').textContent=v;$('changelog').textContent=d.changelog||'Corrections de bugs et améliorations.';if(d.downloadUrl&&/^https:\/\//.test(d.downloadUrl)){$('downloadBtn').href=d.downloadUrl;$('downloadBottom').href=d.downloadUrl;}}).catch(()=>{});
-function setRating(n){selectedRating=n;document.querySelectorAll('#stars button').forEach(b=>{const on=Number(b.dataset.value)<=n;b.classList.toggle('active',on);b.textContent=on?'★':'☆';});}
+function setRating(n){selectedRating=Math.max(1,Math.min(5,Number(n)||0));document.querySelectorAll('#stars button').forEach(b=>{const on=Number(b.dataset.value)<=selectedRating;b.classList.toggle('active',on);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on?'true':'false');});}
 document.querySelectorAll('#stars button').forEach(b=>b.addEventListener('click',()=>{setRating(Number(b.dataset.value));$('comment').focus();$('reviewArea').classList.remove('hidden');$('reviewArea').scrollIntoView({behavior:'smooth',block:'center'});}));
 function renderReviews(s){const list=$('reviewList');list.innerHTML='';let total=0,count=0;const arr=[];s.forEach(c=>{const v=c.val();if(v&&Number(v.rating)>=1&&Number(v.rating)<=5){arr.push(v);total+=Number(v.rating);count++;}});arr.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));const avg=count?(total/count).toFixed(1):'—';$('average').textContent=avg;$('averageSmall').textContent=avg;$('avgStat').textContent=count?avg+' ★':'— ★';$('reviewCount').textContent=count+(count>1?' avis':' avis');$('ratingTotal').textContent=count+(count>1?' avis':' avis');$('statReviews').textContent=count>0?count+' avis':'Avis';[1,2,3,4,5].forEach(n=>{$('bar'+n).style.width=(count?arr.filter(v=>Number(v.rating)===n).length/count*100:0)+'%';});if(!count){list.innerHTML='<div class="empty">Aucun avis pour le moment. Soyez le premier à donner votre avis.</div>';return;}arr.slice(0,50).forEach(v=>{const el=document.createElement('article');el.className='review';const name=document.createElement('div');name.className='review-name';name.textContent=v.displayName||'Utilisateur';const date=document.createElement('small');date.textContent=v.updatedAt?' · '+new Date(v.updatedAt).toLocaleDateString('fr-FR'):'';const stars=document.createElement('div');stars.className='rating';stars.textContent='★'.repeat(v.rating)+'☆'.repeat(5-v.rating);const p=document.createElement('p');p.textContent=v.comment||'';el.append(name,date,stars,p);list.appendChild(el);});}
-let authReady=false;
-try{
-  firebase.initializeApp(FIREBASE_CONFIG);
-  auth=firebase.auth();
-  db=firebase.database();
-   initializePublicStats();
-  $('loginBtn').disabled=true;
-  $('firebaseStatus').textContent='Préparation de la connexion Google…';
-
-  auth.onAuthStateChanged(u=>{
-    currentUser=u||null;
-    $('loginBtn').textContent=u
-      ? 'Se déconnecter · '+(u.displayName||u.email||'Google')
-      : 'Se connecter avec Google';
-    $('reviewArea').classList.toggle('hidden',!u);
-    $('firebaseStatus').textContent=u
-      ? 'Connecté avec Google : '+(u.email||u.displayName||'compte actif')
-      : 'Connectez-vous avec Google pour publier un avis.';
-    if(authReady){googleSignInInProgress=false;$('loginBtn').disabled=false;}
-  },e=>{
-    console.error('Auth state listener',e);
-    $('firebaseStatus').textContent='Erreur de session : '+(e.message||e.code);
-    $('loginBtn').disabled=false;
-  });
-
-  // Définir la persistance une seule fois au chargement, avant tout clic utilisateur.
-  const authInitialization=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-    .then(()=>auth.getRedirectResult())
-    .then(result=>{
-      if(result&&result.user){
-        currentUser=result.user;
-        $('firebaseStatus').textContent='Connexion Google confirmée : '+(result.user.email||'compte actif');
-      }
-    })
-    .catch(e=>{
-      console.error('Initialisation/restauration Firebase Auth',e);
-      $('firebaseStatus').textContent='Préparation de la session : '+(e.message||e.code);
-    })
-    .finally(()=>{
-      authReady=true;
-      $('loginBtn').disabled=false;
-    });
-
-  db.ref('zanthorFlix/reviews').on('value',renderReviews,e=>{
-    console.error('Lecture des avis Firebase',e);
-    if(!currentUser) $('firebaseStatus').textContent='Avis indisponibles : '+e.message;
-  });
-}catch(e){
-  console.error('Firebase initialization',e);
-  $('firebaseStatus').textContent='Firebase : '+e.message;
-  $('loginBtn').disabled=false;
-}
-
-$('loginBtn').addEventListener('click',()=>{
-  if(!auth||!authReady){
-    toast('Firebase prépare encore la connexion. Réessayez dans un instant.');
-    return;
-  }
-  if(googleSignInInProgress) return;
-
-  if(currentUser){
-    googleSignInInProgress=true;
-    $('loginBtn').disabled=true;
-    auth.signOut().then(()=>{
-      googleSignInInProgress=false;
-      $('loginBtn').disabled=false;
-    }).catch(e=>{
-      console.error('Google sign-out',e);
-      toast('Déconnexion impossible : '+(e.message||e.code));
-      googleSignInInProgress=false;
-      $('loginBtn').disabled=false;
-    });
-    return;
-  }
-
-  googleSignInInProgress=true;
-  $('loginBtn').disabled=true;
-  const provider=new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({prompt:'select_account'});
-
-  // Sur Android, utiliser Redirect directement pour éviter les conflits de fenêtres Popup.
-  const isAndroid=/Android/i.test(navigator.userAgent);
-  if(isAndroid){
-    auth.signInWithRedirect(provider).catch(e=>{
-      console.error('Google redirect sign-in',e);
-      $('firebaseStatus').textContent='Connexion impossible : '+(e.message||e.code);
-      toast('Connexion impossible : '+(e.message||e.code));
-      googleSignInInProgress=false;
-      $('loginBtn').disabled=false;
-    });
-    return;
-  }
-
-  // Sur ordinateur, utiliser Popup avec un verrou anti-double-clic.
-  auth.signInWithPopup(provider).catch(e=>{
-    const code=e&&e.code?e.code:'';
-    if(code==='auth/popup-blocked'||
-       code==='auth/operation-not-supported-in-this-environment'||
-       code==='auth/web-storage-unsupported'){
-      auth.signInWithRedirect(provider).catch(redirectError=>{
-        console.error('Google redirect sign-in',redirectError);
-        $('firebaseStatus').textContent='Connexion impossible : '+(redirectError.message||redirectError.code);
-        toast('Connexion impossible : '+(redirectError.message||redirectError.code));
-        googleSignInInProgress=false;
-        $('loginBtn').disabled=false;
-      });
-      return;
-    }
-
-    if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){
-      $('firebaseStatus').textContent='Connexion Google annulée ou déjà en cours. Réessayez une seule fois.';
-    }else{
-      console.error('Google popup sign-in',e);
-      $('firebaseStatus').textContent='Connexion impossible : '+(e.message||code);
-      toast('Connexion impossible : '+(e.message||code));
-    }
-    googleSignInInProgress=false;
-    $('loginBtn').disabled=false;
-  });
-});
+try{firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();$('firebaseStatus').textContent='Connexion à Firebase…';auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn(e));auth.getRedirectResult().catch(e=>{console.error('Redirect result',e);$('firebaseStatus').textContent='Erreur de connexion : '+(e.message||e.code);});auth.onAuthStateChanged(u=>{currentUser=u||null;$('loginBtn').textContent=u?'Déconnexion · '+(u.displayName||u.email||'Google'):'Se connecter avec Google';$('reviewArea').classList.toggle('hidden',!u);$('firebaseStatus').textContent=u?'Connecté avec Google : '+(u.email||u.displayName||'compte actif'):'Connectez-vous avec Google pour publier un avis.';},e=>{$('firebaseStatus').textContent='Erreur de session : '+e.message;});db.ref('zanthorFlix/reviews').on('value',renderReviews,e=>{$('firebaseStatus').textContent='Erreur de lecture des avis : '+(e.message||'Accès refusé. Vérifiez les règles Firebase.');});}catch(e){$('firebaseStatus').textContent='Firebase : '+e.message;}
+$('loginBtn').addEventListener('click',async()=>{try{if(!auth)throw new Error('Firebase non initialisé');$('loginBtn').disabled=true;if(currentUser){await auth.signOut();return;}await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await auth.signInWithRedirect(p);}catch(e){toast('Connexion impossible : '+(e.message||e.code));$('loginBtn').disabled=false;}});
 $('submitReview').addEventListener('click',async()=>{if(!currentUser){toast('Connectez-vous avec Google.');return;}if(!selectedRating){toast('Choisissez une note de 1 à 5 étoiles.');return;}const comment=$('comment').value.trim();if(comment.length<3){toast('Écrivez un commentaire de 3 caractères minimum.');return;}try{await db.ref('zanthorFlix/reviews/'+currentUser.uid).set({uid:currentUser.uid,displayName:currentUser.displayName||'Utilisateur',rating:selectedRating,comment,updatedAt:firebase.database.ServerValue.TIMESTAMP});$('comment').value='';toast('Merci ! Votre avis a été publié.');}catch(e){toast('Publication impossible : '+e.message);}});
 $('shareBtn').addEventListener('click',async()=>{const data={title:'ZANTHOR FLIX ULTRA',text:'Découvrez ZANTHOR FLIX ULTRA',url:location.href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(location.href);toast('Lien copié.');}}catch(e){}});
 $('writeReview').addEventListener('click',()=>{if(!currentUser){toast('Connectez-vous avec Google pour rédiger un avis.');}});
-
-// Statistiques publiques : clics sur les liens de téléchargement.
-// Un clic est compté avant de rediriger vers le fichier APK.
-function displayDownloadCount(value){
-  const n = Math.max(0, Number(value) || 0);
-  ['downloadCount','downloadCountLarge'].forEach(id => {
-    const node = $(id);
-    if(node) node.textContent = n.toLocaleString('fr-FR');
-  });
-}
-function displayActiveUsers(value){
-  const n = Math.max(0, Number(value) || 0);
-  ['activeUsersCount','activeUsersLarge'].forEach(id => {
-    const node = $(id);
-    if(node) node.textContent = n.toLocaleString('fr-FR');
-  });
-}
-function initializePublicStats(){
-  if(!db) {
-    $('statsStatus').textContent = 'Statistiques indisponibles : Firebase non initialisé.';
-    return;
-  }
-  db.ref(STATS_ROOT + '/downloadClicks').on('value', snap => {
-    displayDownloadCount(snap.val() || 0);
-    $('statsStatus').textContent = 'Statistiques synchronisées.';
-  }, err => {
-    $('statsStatus').textContent = 'Lecture des statistiques impossible : ' + (err.message || err.code);
-  });
-
-  // Cette valeur doit être actualisée par l’application Android ou son serveur.
-  db.ref('zanthorFlix/activeUsers/count').on('value', snap => {
-    const value = snap.val();
-    if(value === null || value === undefined) {
-      ['activeUsersCount','activeUsersLarge'].forEach(id => { if($(id)) $(id).textContent = '—'; });
-      return;
-    }
-    displayActiveUsers(value);
-  }, err => {
-    console.warn('Lecture utilisateurs actifs', err);
-  });
-}
-async function countDownloadClickAndGo(url){
-  if(!url || !/^https:\/\//i.test(url)) {
-    toast('Le lien de téléchargement est indisponible.');
-    return;
-  }
-  const buttons = [$('downloadBtn'), $('downloadBottom')].filter(Boolean);
-  buttons.forEach(b => b.style.pointerEvents = 'none');
-  try {
-    if(db) {
-      await db.ref(STATS_ROOT + '/downloadClicks').transaction(current => (Number(current) || 0) + 1);
-    } else {
-      toast('Le compteur est indisponible. Ouverture du téléchargement…');
-    }
-  } catch(err) {
-    console.error('Comptage téléchargement', err);
-    toast('Le compteur n’a pas pu être actualisé. Ouverture du téléchargement…');
-  } finally {
-    window.location.href = url;
-  }
-}
-['downloadBtn','downloadBottom'].forEach(id => {
-  const a = $(id);
-  if(!a) return;
-  a.addEventListener('click', event => {
-    event.preventDefault();
-    countDownloadClickAndGo(a.href);
-  });
-});
-
-// Les statistiques sont initialisées après la connexion Firebase.
-
 </script></body></html>
