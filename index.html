@@ -1,60 +1,286 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#121212"><meta name="description" content="ZANTHOR FLIX ULTRA — application Android. Téléchargez la dernière version, découvrez les nouveautés et partagez votre avis.">
-<title>ZANTHOR FLIX ULTRA — Application officielle</title>
-<style>
-:root{--bg:#121212;--surface:#202124;--surface2:#292a2d;--line:#3c4043;--text:#e8eaed;--muted:#bdc1c6;--blue:#a8c7fa;--red:#ff1744;--green:#81c995}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,"Arial",sans-serif;line-height:1.45}.page{max-width:760px;margin:auto;padding:0 18px}header{height:66px;display:flex;align-items:center;border-bottom:1px solid #303134;position:sticky;top:0;background:#121212f2;backdrop-filter:blur(12px);z-index:10}.top{display:flex;align-items:center;gap:18px}.back,.more{color:var(--text);text-decoration:none;font-size:27px;line-height:1}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.brandmark{width:38px;height:38px;border-radius:12px;background:#242528;color:var(--red);display:grid;place-items:center;font:bold 23px Georgia}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:400}.more{margin-left:auto;border:0;background:none;cursor:pointer}.apphead{display:flex;gap:18px;align-items:center;padding:26px 0 20px}.appicon{width:108px;height:108px;flex:none;border-radius:25px;background:linear-gradient(145deg,#252525,#171717);display:grid;place-items:center;color:var(--red);font:bold 54px Georgia;box-shadow:0 5px 20px #0006}.appname{font-size:25px;font-weight:600;line-height:1.2}.dev{color:var(--blue);font-size:14px;margin-top:7px}.meta{color:var(--muted);font-size:13px;margin-top:3px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:3px 0 25px}.btn{min-height:54px;padding:13px 16px;border-radius:30px;border:1px solid var(--line);background:transparent;color:var(--blue);font-size:15px;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center;cursor:pointer}.btn.primary{background:var(--blue);color:#17283f;border-color:var(--blue)}.btn:disabled{opacity:.55}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0 25px}.stat{text-align:center;border-right:1px solid #45464a;padding:0 5px;color:var(--muted);font-size:12px}.stat:last-child{border:0}.stat strong{display:block;color:var(--text);font-size:17px;margin-bottom:3px}.pills{display:flex;gap:10px;overflow-x:auto;padding:0 0 20px;scrollbar-width:none}.pills span{white-space:nowrap;border:1px solid #555;border-radius:13px;padding:9px 17px;color:#d5d7da;font-size:14px}.section{padding:25px 0;border-top:1px solid #303134}.section-title{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:600;margin:0 0 6px}.arrow{width:42px;height:42px;border:0;border-radius:50%;background:#292a2d;color:#ddd;font-size:24px}.sub{color:var(--muted);font-size:14px;margin:0 0 18px}.gallery{display:flex;gap:14px;overflow-x:auto;padding:0 0 8px;scroll-snap-type:x mandatory;scrollbar-width:thin}.shot{height:450px;width:254px;flex:0 0 254px;border-radius:15px;overflow:hidden;scroll-snap-align:start;background:#ffea00;color:#111;padding:12px 12px 15px;position:relative}.shot:nth-child(2){background:#f5f5f5}.shot:nth-child(3){background:#d8e8ff}.shot:nth-child(4){background:#dff3e5}.shot h3{text-align:center;font-size:23px;margin:0 0 1px}.shot p{text-align:center;font-size:11px;margin:0 0 10px}.phone{position:absolute;left:15px;right:15px;top:78px;bottom:15px;border:5px solid #f4f4f4;border-radius:18px;background:#171717;color:#eee;padding:12px;overflow:hidden;box-shadow:0 4px 12px #0003}.phone-head{font-size:10px;color:#ff496a;border-bottom:1px solid #444;padding-bottom:9px}.poster{height:145px;border-radius:8px;margin-top:13px;background:linear-gradient(135deg,#7e2439,#24131c);display:grid;place-items:center;font-size:27px;font-weight:800}.poster.blue{background:linear-gradient(135deg,#285c9b,#101c34)}.poster.green{background:linear-gradient(135deg,#347d54,#142c1e)}.line{height:8px;border-radius:8px;background:#555;margin-top:12px}.line.short{width:60%}.tiles{display:flex;gap:7px;margin-top:14px}.tiles i{height:75px;flex:1;border-radius:7px;background:linear-gradient(140deg,#7d2a42,#292929)}.bottomnav{position:absolute;bottom:9px;left:10px;right:10px;border-top:1px solid #555;padding-top:8px;display:flex;justify-content:space-around;color:#aaa;font-size:9px}.whatsnew{color:#d7d9dc;font-size:14px;padding:9px 0 4px}.whatsnew .date{display:block;color:var(--muted);font-size:13px;margin-top:3px}.whatsnew p{margin:22px 0 0}.rate-title{font-size:20px;font-weight:600;margin:0}.rate-sub{font-size:14px;color:var(--muted);margin:2px 0 20px}.rate-stars{display:flex;justify-content:space-between;max-width:100%;gap:10px}.rate-stars button{background:none;border:0;color:#777;font-size:36px;padding:0;cursor:pointer}.rate-stars button.active{color:var(--blue)}.write{display:inline-block;color:var(--blue);text-decoration:none;font-size:14px;margin-top:20px}.support{background:#292a2d;border-radius:14px;padding:19px;display:flex;gap:18px;align-items:flex-start;margin-top:16px}.support-icon{font-size:27px}.support h3{font-size:17px;margin:0 0 10px}.support p{color:var(--muted);font-size:14px;margin:0}.support a{color:var(--blue);display:block;text-align:right;margin-top:20px;text-decoration:none;font-size:14px}.about{font-size:28px;color:#d5d7da;margin:18px 0 10px}.about-text{color:var(--muted);font-size:14px}.rating-info{color:var(--muted);font-size:13px;margin:15px 0}.rating-summary{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center;margin:20px 0}.average{text-align:center;font-size:62px;color:var(--blue);line-height:1}.average small{display:block;font-size:12px;color:var(--muted);margin-top:8px}.bars{display:grid;gap:7px}.barrow{display:grid;grid-template-columns:15px 1fr;gap:9px;align-items:center;color:var(--muted);font-size:12px}.bar{height:14px;background:#293957;border-radius:20px;overflow:hidden}.bar i{height:100%;display:block;background:var(--blue);border-radius:20px;width:0}.review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.review-head .score{font-size:34px}.review-list{display:flex;gap:14px;overflow-x:auto;margin-top:20px;padding-bottom:8px}.review{background:#292a2d;border-radius:20px;padding:18px;min-width:290px;max-width:90%;flex:0 0 82%}.review-name{font-weight:600}.review small{color:var(--muted)}.review .rating{color:var(--blue);letter-spacing:2px;margin:13px 0 8px}.review p{font-size:14px;color:#d4d6d8;overflow-wrap:anywhere}.review-form{display:grid;gap:12px;margin-top:20px}.review-form label{font-size:14px;color:#ddd}textarea{width:100%;min-height:100px;background:#202124;border:1px solid #555;border-radius:12px;padding:13px;color:white;font:inherit;resize:vertical}.hidden{display:none!important}.notice{color:var(--muted);font-size:13px;margin-top:12px}.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed #555;border-radius:14px;min-width:100%}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#303134;color:white;padding:13px 18px;border-radius:12px;z-index:30;display:none;max-width:90%;font-size:14px}footer{border-top:1px solid #303134;padding:26px 0 35px;color:#9aa0a6;text-align:center;font-size:13px;margin-top:15px}
-@media(max-width:430px){.page{padding:0 18px}.appicon{width:92px;height:92px;font-size:46px}.appname{font-size:22px}.stats{margin-top:18px}.stat strong{font-size:15px}.shot{width:253px;flex-basis:253px}.rating-summary{grid-template-columns:115px 1fr;gap:10px}.average{font-size:52px}.review{flex-basis:88%}.support{padding:16px}}
-
-.brandmark-img{width:38px;height:38px;border-radius:11px;object-fit:cover;display:block;flex:none}
-.appicon-img{width:108px;height:108px;flex:none;border-radius:25px;object-fit:cover;box-shadow:0 5px 20px #0006}
-.stat-icon{width:34px;height:34px;object-fit:cover;border-radius:9px;display:block;margin:0 auto 4px}
-.real-gallery{align-items:flex-start;gap:14px}
-.real-shot{margin:0;flex:0 0 220px;width:220px;scroll-snap-align:start}
-.real-shot img{display:block;width:220px;height:auto;aspect-ratio:720/1600;object-fit:contain;background:#080808;border:1px solid #383039;border-radius:17px}
-.real-shot figcaption{padding:9px 2px 0;color:#e8eaed;font-size:14px;font-weight:600;text-align:center}
-@media(max-width:430px){.appicon-img{width:92px;height:92px}.brandmark-img{width:38px;height:38px}}
-</style></head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="ZANTHOR FLIX ULTRA — site officiel. Découvrez l'application, ses nouveautés et téléchargez la dernière version.">
+  <title>ZANTHOR FLIX ULTRA — Site officiel</title>
+  <style>
+    :root{--bg:#070707;--panel:#111;--panel2:#171717;--red:#e50925;--red2:#ff3048;--text:#f5f5f5;--muted:#aaa;--line:#292929;--green:#35d07f}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.55}
+    a{color:inherit;text-decoration:none}button,input,textarea{font:inherit}.wrap{width:min(1100px,92%);margin:auto}
+    header{position:sticky;top:0;z-index:20;background:#080808ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+    .nav{height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.7px}
+    .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#ff3048,#790011);display:grid;place-items:center;font-weight:1000;font-size:19px;box-shadow:0 0 24px #e5092540}
+    .brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2px}.links{display:flex;gap:22px;color:#ddd;font-size:13px}.links a:hover{color:var(--red2)}
+    .btn{border:0;border-radius:10px;padding:12px 17px;background:var(--red);color:white;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.2s}
+    .btn:hover{background:var(--red2);transform:translateY(-1px)}.btn.secondary{background:#242424;border:1px solid #3a3a3a}.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .hero{padding:75px 0 65px;background:radial-gradient(ellipse at 80% 30%,#72001355,transparent 45%),linear-gradient(180deg,#101010,#070707)}
+    .heroGrid{display:grid;grid-template-columns:1.25fr .75fr;align-items:center;gap:45px}.eyebrow{color:#ff5265;font-size:12px;font-weight:900;letter-spacing:3px;text-transform:uppercase}
+    h1{font-size:clamp(38px,7vw,70px);line-height:1.02;margin:14px 0 18px;letter-spacing:-2px}h1 span{color:var(--red2)}
+    .lead{color:#c7c7c7;max-width:610px;font-size:17px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+    .heroArt{min-height:310px;border:1px solid #4a101a;border-radius:26px;background:linear-gradient(145deg,#1c1c1c,#090909 65%);display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:0 20px 70px #000}
+    .heroArt:before,.heroArt:after{content:"";position:absolute;border:1px solid #e509254a;border-radius:50%;width:260px;height:260px}.heroArt:after{width:340px;height:340px}
+    .emblem{position:relative;z-index:1;width:155px;height:155px;border-radius:36px;background:linear-gradient(145deg,#ff3048,#750014);display:grid;place-items:center;font-size:65px;font-weight:1000;box-shadow:0 0 60px #e5092570;transform:rotate(-8deg)}
+    section{padding:62px 0}.sectionHead{text-align:center;margin:0 auto 32px;max-width:680px}.sectionHead h2{font-size:30px;margin:5px 0 8px}.sectionHead p{color:var(--muted);margin:0}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.ico{width:42px;height:42px;border-radius:12px;background:#3a0d15;color:#ff5367;display:grid;place-items:center;font-size:20px;margin-bottom:13px}.card h3{margin:0 0 7px}.card p{margin:0;color:var(--muted);font-size:14px}
+    .download{background:linear-gradient(135deg,#21070c,#101010 65%);border:1px solid #54131f;border-radius:22px;padding:30px;display:flex;align-items:center;justify-content:space-between;gap:25px}
+    .download h2{margin:0 0 6px}.download p{color:#bbb;margin:0}.status{font-size:12px;color:var(--green);font-weight:800;margin-top:10px}
+    .version{display:inline-block;background:#252525;border:1px solid #3a3a3a;padding:5px 10px;border-radius:20px;font-size:12px;color:#ddd;margin-bottom:10px}
+    .account{display:grid;grid-template-columns:1fr 1fr;gap:18px}.profile,.reviews{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+    .profileTop{display:flex;align-items:center;gap:13px;margin-bottom:18px}.avatar{width:54px;height:54px;border-radius:50%;background:#2b1116;display:grid;place-items:center;overflow:hidden;font-size:22px;font-weight:900;color:#ff5367}.avatar img{width:100%;height:100%;object-fit:cover}
+    .muted{color:var(--muted);font-size:13px}.field{width:100%;background:#080808;border:1px solid #333;color:white;border-radius:10px;padding:12px;margin:7px 0 12px;outline:none}.field:focus{border-color:var(--red)}
+    textarea.field{min-height:90px;resize:vertical}.stars{display:flex;gap:5px;margin:8px 0 14px}.star{font-size:27px;color:#555;cursor:pointer;background:none;border:0;padding:0}.star.active{color:#ffc83d}
+    .reviewList{display:grid;gap:10px;margin-top:18px}.reviewItem{background:#0a0a0a;border:1px solid #292929;border-radius:12px;padding:13px}.reviewItem strong{font-size:14px}.reviewItem p{margin:5px 0;color:#ccc;font-size:14px}.reviewStars{color:#ffc83d;letter-spacing:2px}
+    .hidden{display:none!important}.notice{padding:12px;border-radius:10px;background:#241015;border:1px solid #54202b;color:#ffc3cb;font-size:13px;margin-top:12px}
+    footer{border-top:1px solid var(--line);padding:28px 0;color:#888;font-size:12px}.foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+    @media(max-width:760px){.links{display:none}.hero{padding:55px 0}.heroGrid{grid-template-columns:1fr;gap:28px}.heroArt{min-height:230px}.emblem{width:125px;height:125px;font-size:52px}.cards{grid-template-columns:1fr}.account{grid-template-columns:1fr}.download{align-items:flex-start;flex-direction:column}.download .btn{width:100%}section{padding:48px 0}}
+  </style>
+</head>
 <body>
-<header><div class="page top"><a class="back" href="#accueil" aria-label="Accueil">‹</a><div class="brand"><img class="brandmark-img" src="assets/zanthor-app-icon.png" alt="Icône ZANTHOR FLIX ULTRA"><div>ZANTHOR FLIX <span style="color:var(--red)">ULTRA</span><small>Application officielle</small></div></div><button class="more" id="shareBtn" aria-label="Partager">⋮</button></div></header>
-<main class="page" id="accueil">
-<section>
- <div class="apphead"><img class="appicon-img" src="assets/zanthor-app-icon.png" alt="Icône officielle ZANTHOR FLIX ULTRA"><div><div class="appname">ZANTHOR FLIX ULTRA</div><div class="dev">Z-FANTOM</div><div class="meta">Divertissement · Films, séries et animés</div></div></div>
- <div class="actions"><a class="btn" href="#apropos">À propos</a><a class="btn primary" id="downloadBtn" href="https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk">Télécharger</a></div>
- <div class="stats"><div class="stat"><strong id="avgStat">— ★</strong><span id="statReviews">Avis</span></div><div class="stat"><img class="stat-icon" src="assets/zanthor-app-icon.png" alt="Icône"><span>Application</span></div><div class="stat"><strong>APK</strong>Android</div><div class="stat"><strong>4+</strong>Âge suggéré</div></div>
- <div class="pills"><span>Divertissement</span><span>Films</span><span>Séries</span><span>Animés</span><span>Sports</span></div>
-</section>
-<section class="section" id="captures"><div class="section-title">Captures d’écran <span class="arrow">›</span></div><p class="sub">Découvrez l’interface de ZANTHOR FLIX ULTRA</p><div class="gallery real-gallery">
- <figure class="real-shot"><img src="assets/accueil.png" alt="Écran d’accueil réel de ZANTHOR FLIX ULTRA"><figcaption>Accueil</figcaption></figure>
- <figure class="real-shot"><img src="assets/explorer.png" alt="Écran Explorer réel de ZANTHOR FLIX ULTRA"><figcaption>Explorer</figcaption></figure>
- <figure class="real-shot"><img src="assets/telechargements.png" alt="Écran Mes téléchargements réel de ZANTHOR FLIX ULTRA"><figcaption>Téléchargements</figcaption></figure>
- </div></section>
-<section class="section" id="nouveautes"><div class="section-title">Nouveautés <span style="color:var(--blue);font-size:14px">●</span></div><span class="notice" id="releaseDate">Dernière mise à jour : version actuelle</span><div class="whatsnew"><strong id="versionName">ZANTHOR FLIX ULTRA</strong><span id="versionCode">Version actuelle</span><p id="changelog">Corrections de bugs et améliorations.</p></div></section>
-<section class="section" id="noter"><h2 class="rate-title">Noter cette appli</h2><p class="rate-sub">Faites part de vos impressions à d’autres utilisateurs</p><div class="rate-stars" id="stars"><button data-value="1" aria-label="1 étoile">☆</button><button data-value="2" aria-label="2 étoiles">☆</button><button data-value="3" aria-label="3 étoiles">☆</button><button data-value="4" aria-label="4 étoiles">☆</button><button data-value="5" aria-label="5 étoiles">☆</button></div><a class="write" href="#avis" id="writeReview">Rédigez un avis</a></section>
-<section class="section"><div class="section-title">Prise en charge de l’appli <span class="arrow">⌄</span></div><div class="support"><div class="support-icon">✦</div><div><h3>Besoin d’aide avec ZANTHOR FLIX ?</h3><p>Consultez les informations de l’application et contactez l’équipe en cas de difficulté avec l’installation ou une mise à jour.</p><a href="mailto:zanthorflix.support@gmail.com">Contacter l’assistance　›</a></div></div></section>
-<section class="section" id="apropos"><div class="section-title">À propos de l’appli <span class="arrow">›</span></div><div class="about">ZANTHOR FLIX ULTRA</div><p class="about-text">ZANTHOR FLIX ULTRA est une application Android de divertissement proposant des rubriques films, séries, épisodes, animés et sports selon la disponibilité des sources. Les catalogues et flux dépendent des services sources et de leurs conditions d’accès.</p><div class="pills"><span>Version <b id="aboutVersion">—</b></span><span>Android</span><span>Z-FANTOM</span></div></section>
-<section class="section" id="avis"><div class="section-title">Notes et avis <span class="arrow">›</span></div><p class="sub">Les avis de la communauté ZANTHOR FLIX</p><p class="rating-info">Les avis sont publiés par les utilisateurs connectés à leur compte Google.</p><div class="rating-summary"><div class="average"><span id="average">—</span><small><span style="color:var(--blue)">★★★★★</span><br><span id="ratingTotal">0 avis</span></small></div><div class="bars"><div class="barrow">5<div class="bar"><i id="bar5"></i></div></div><div class="barrow">4<div class="bar"><i id="bar4"></i></div></div><div class="barrow">3<div class="bar"><i id="bar3"></i></div></div><div class="barrow">2<div class="bar"><i id="bar2"></i></div></div><div class="barrow">1<div class="bar"><i id="bar1"></i></div></div></div></div>
- <div class="review-head"><div><div class="notice">NOTE MOYENNE</div><div class="score"><span id="averageSmall">—</span> <span style="color:var(--blue)">★</span></div><div class="notice" id="reviewCount">Aucun avis</div></div><button class="btn" id="loginBtn">Se connecter avec Google</button></div>
- <div id="reviewArea" class="hidden"><div class="review-form"><label for="comment">Votre commentaire</label><textarea id="comment" maxlength="600" placeholder="Partagez votre expérience avec ZANTHOR FLIX ULTRA…"></textarea><button class="btn primary" id="submitReview">Publier mon avis</button><div class="notice">Un seul avis par compte Google. Vous pouvez modifier votre avis en le publiant à nouveau.</div></div></div><div class="notice" id="firebaseStatus">Connexion à Firebase V2 et aux avis communautaires…</div><div class="review-list" id="reviewList"><div class="empty">Chargement des avis…</div></div>
-</section>
-<section class="section" id="telecharger"><div class="section-title">Télécharger l’application</div><p class="sub">Installez la version officielle de ZANTHOR FLIX ULTRA sur Android. Le clic sur Télécharger lance le fichier APK ; il ne confirme pas que l’application est installée.</p><a class="btn primary" style="width:100%" id="downloadBottom" href="https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk">Télécharger et installer</a><p class="notice">Android peut demander une confirmation avant l’installation. Le nombre de clics et le nombre d’installations sont deux mesures différentes.</p></section>
-</main><footer><div class="page">© <span id="year"></span> ZANTHOR FLIX ULTRA · Site officiel<br>Utilisez uniquement les contenus et services auxquels vous êtes autorisé à accéder.</div></footer><div class="toast" id="toast"></div>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script>
-const FIREBASE_CONFIG={apiKey:"AIzaSyCPHxTWJs_h7qKuRV6dbw-nt0lR1KvO7UE",authDomain:"zanthor-flix-ultra-v2.firebaseapp.com",databaseURL:"https://zanthor-flix-ultra-v2-default-rtdb.firebaseio.com",projectId:"zanthor-flix-ultra-v2",storageBucket:"zanthor-flix-ultra-v2.firebasestorage.app",messagingSenderId:"341429240952",appId:"1:341429240952:web:524cf352f87dea7b2e598d"};
-const UPDATE_API="https://zanthor-flix-server.onrender.com/api/app-update";const FALLBACK_APK="https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk";
-let auth=null,db=null,currentUser=null,selectedRating=0;const $=id=>document.getElementById(id);
-function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',3500)}
-$('year').textContent=new Date().getFullYear();$('downloadBtn').href=FALLBACK_APK;$('downloadBottom').href=FALLBACK_APK;
-fetch(UPDATE_API,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(!d)return;const v=d.version||'Version actuelle';$('versionName').textContent=v;$('versionCode').textContent='Code de version : '+(d.versionCode||'—');$('aboutVersion').textContent=v;$('changelog').textContent=d.changelog||'Corrections de bugs et améliorations.';if(d.downloadUrl&&/^https:\/\//.test(d.downloadUrl)){$('downloadBtn').href=d.downloadUrl;$('downloadBottom').href=d.downloadUrl;}}).catch(()=>{});
-function setRating(n){selectedRating=Math.max(1,Math.min(5,Number(n)||0));document.querySelectorAll('#stars button').forEach(b=>{const on=Number(b.dataset.value)<=selectedRating;b.classList.toggle('active',on);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',on?'true':'false');});}
-document.querySelectorAll('#stars button').forEach(b=>b.addEventListener('click',()=>{setRating(Number(b.dataset.value));$('comment').focus();$('reviewArea').classList.remove('hidden');$('reviewArea').scrollIntoView({behavior:'smooth',block:'center'});}));
-function renderReviews(s){const list=$('reviewList');list.innerHTML='';let total=0,count=0;const arr=[];s.forEach(c=>{const v=c.val();if(v&&Number(v.rating)>=1&&Number(v.rating)<=5){arr.push(v);total+=Number(v.rating);count++;}});arr.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));const avg=count?(total/count).toFixed(1):'—';$('average').textContent=avg;$('averageSmall').textContent=avg;$('avgStat').textContent=count?avg+' ★':'— ★';$('reviewCount').textContent=count+(count>1?' avis':' avis');$('ratingTotal').textContent=count+(count>1?' avis':' avis');$('statReviews').textContent=count>0?count+' avis':'Avis';[1,2,3,4,5].forEach(n=>{$('bar'+n).style.width=(count?arr.filter(v=>Number(v.rating)===n).length/count*100:0)+'%';});if(!count){list.innerHTML='<div class="empty">Aucun avis pour le moment. Soyez le premier à donner votre avis.</div>';return;}arr.slice(0,50).forEach(v=>{const el=document.createElement('article');el.className='review';const name=document.createElement('div');name.className='review-name';name.textContent=v.displayName||'Utilisateur';const date=document.createElement('small');date.textContent=v.updatedAt?' · '+new Date(v.updatedAt).toLocaleDateString('fr-FR'):'';const stars=document.createElement('div');stars.className='rating';stars.textContent='★'.repeat(v.rating)+'☆'.repeat(5-v.rating);const p=document.createElement('p');p.textContent=v.comment||'';el.append(name,date,stars,p);list.appendChild(el);});}
-try{firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();$('firebaseStatus').textContent='Connexion à Firebase…';auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn(e));auth.getRedirectResult().catch(e=>{console.error('Redirect result',e);$('firebaseStatus').textContent='Erreur de connexion : '+(e.message||e.code);});auth.onAuthStateChanged(u=>{currentUser=u||null;$('loginBtn').textContent=u?'Déconnexion · '+(u.displayName||u.email||'Google'):'Se connecter avec Google';$('reviewArea').classList.toggle('hidden',!u);$('firebaseStatus').textContent=u?'Connecté avec Google : '+(u.email||u.displayName||'compte actif'):'Connectez-vous avec Google pour publier un avis.';},e=>{$('firebaseStatus').textContent='Erreur de session : '+e.message;});db.ref('zanthorFlix/reviews').on('value',renderReviews,e=>{$('firebaseStatus').textContent='Erreur de lecture des avis : '+(e.message||'Accès refusé. Vérifiez les règles Firebase.');});}catch(e){$('firebaseStatus').textContent='Firebase : '+e.message;}
-$('loginBtn').addEventListener('click',async()=>{try{if(!auth)throw new Error('Firebase non initialisé');$('loginBtn').disabled=true;if(currentUser){await auth.signOut();return;}await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await auth.signInWithRedirect(p);}catch(e){toast('Connexion impossible : '+(e.message||e.code));$('loginBtn').disabled=false;}});
-$('submitReview').addEventListener('click',async()=>{if(!currentUser){toast('Connectez-vous avec Google.');return;}if(!selectedRating){toast('Choisissez une note de 1 à 5 étoiles.');return;}const comment=$('comment').value.trim();if(comment.length<3){toast('Écrivez un commentaire de 3 caractères minimum.');return;}try{await db.ref('zanthorFlix/reviews/'+currentUser.uid).set({uid:currentUser.uid,displayName:currentUser.displayName||'Utilisateur',rating:selectedRating,comment,updatedAt:firebase.database.ServerValue.TIMESTAMP});$('comment').value='';toast('Merci ! Votre avis a été publié.');}catch(e){toast('Publication impossible : '+e.message);}});
-$('shareBtn').addEventListener('click',async()=>{const data={title:'ZANTHOR FLIX ULTRA',text:'Découvrez ZANTHOR FLIX ULTRA',url:location.href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(location.href);toast('Lien copié.');}}catch(e){}});
-$('writeReview').addEventListener('click',()=>{if(!currentUser){toast('Connectez-vous avec Google pour rédiger un avis.');}});
-</script></body></html>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="logo">ZF</span><span>ZANTHOR FLIX<small>ULTRA • OFFICIAL</small></span></a>
+    <nav class="links"><a href="#features">Fonctionnalités</a><a href="#download">Téléchargement</a><a href="#community">Communauté</a></nav>
+    <button class="btn secondary" id="topLogin">Connexion</button>
+  </div>
+</header>
+<main id="top">
+  <div class="hero">
+    <div class="wrap heroGrid">
+      <div>
+        <div class="eyebrow">Votre expérience commence ici</div>
+        <h1>ZANTHOR FLIX <span>ULTRA</span></h1>
+        <p class="lead">Retrouvez toutes les informations officielles de l’application, consultez les nouveautés et accédez facilement au téléchargement.</p>
+        <div class="actions"><a class="btn" href="#download">⬇ Télécharger l’application</a><a class="btn secondary" href="#features">Découvrir</a></div>
+      </div>
+      <div class="heroArt" aria-label="Logo ZANTHOR FLIX"><div class="emblem">ZF</div></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="sectionHead"><div class="eyebrow">ZANTHOR FLIX ULTRA</div><h2>Une plateforme, plusieurs possibilités</h2><p>Consultez les informations de l’application et retrouvez ici ses principales rubriques.</p></div>
+      <div class="cards">
+        <article class="card"><div class="ico">▶</div><h3>Découverte</h3><p>Une présentation claire de l’application et de ses fonctionnalités.</p></article>
+        <article class="card"><div class="ico">⚡</div><h3>Nouveautés</h3><p>Consultez les informations de version et les annonces de mise à jour.</p></article>
+        <article class="card"><div class="ico">☁</div><h3>Accès officiel</h3><p>Retrouvez le lien de téléchargement et les informations utiles au même endroit.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="download">
+        <div>
+          <span class="version" id="versionLabel">Version actuelle : 4.4.3</span>
+          <h2>Télécharger ZANTHOR FLIX ULTRA</h2>
+          <p>Utilisez le bouton ci-contre pour accéder au fichier APK officiel.</p>
+          <div class="status" id="updateStatus">● Vérification des informations de version…</div>
+        </div>
+        <a class="btn" id="downloadButton" href="https://zanthor-flix-server.onrender.com/downloads/zanthor-flix.apk" target="_blank" rel="noopener">⬇ Télécharger APK</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="community">
+    <div class="wrap">
+      <div class="sectionHead"><div class="eyebrow">Espace utilisateur</div><h2>Votre compte et la communauté</h2><p>Connectez-vous avec Google pour enregistrer votre profil et participer aux avis.</p></div>
+      <div class="account">
+        <div class="profile">
+          <div class="profileTop"><div class="avatar" id="avatar">ZF</div><div><strong id="profileName">Vous n’êtes pas connecté</strong><div class="muted" id="profileEmail">Connectez-vous avec Google pour continuer.</div></div></div>
+          <button class="btn" id="loginButton">Continuer avec Google</button>
+          <button class="btn secondary hidden" id="logoutButton">Se déconnecter</button>
+          <div id="profileNotice" class="notice hidden"></div>
+          <p class="muted" style="margin-top:16px">Votre profil est enregistré dans votre espace personnel Firebase.</p>
+        </div>
+        <div class="reviews">
+          <h3 style="margin-top:0">Donner votre avis</h3>
+          <div class="muted">Choisissez une note de 1 à 5 étoiles.</div>
+          <div class="stars" id="starPicker" aria-label="Choisir une note">
+            <button class="star" data-value="1" aria-label="1 étoile">★</button><button class="star" data-value="2" aria-label="2 étoiles">★</button><button class="star" data-value="3" aria-label="3 étoiles">★</button><button class="star" data-value="4" aria-label="4 étoiles">★</button><button class="star" data-value="5" aria-label="5 étoiles">★</button>
+          </div>
+          <textarea class="field" id="reviewText" maxlength="500" placeholder="Écrivez votre commentaire…"></textarea>
+          <button class="btn" id="sendReview">Publier mon avis</button>
+          <div id="reviewNotice" class="notice hidden"></div>
+          <div class="reviewList" id="reviewList"><div class="muted">Chargement des avis…</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap foot"><span>© <span id="year"></span> ZANTHOR FLIX ULTRA. Tous droits réservés.</span><span>Site officiel • Support : <a href="mailto:zanthorflix.support@gmail.com">zanthorflix.support@gmail.com</a></span></div></footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import { getDatabase, ref, set, push, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyArccxKv5bec7gOIkQoJMHn88ziwNXKujc",
+    authDomain: "zanthor-flix-ultra-new.firebaseapp.com",
+    databaseURL: "https://zanthor-flix-ultra-new-default-rtdb.firebaseio.com",
+    projectId: "zanthor-flix-ultra-new",
+    storageBucket: "zanthor-flix-ultra-new.firebasestorage.app",
+    messagingSenderId: "956829439189",
+    appId: "1:956829439189:web:763e1440931f005133fe5c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  const $ = (id) => document.getElementById(id);
+  let currentUser = null;
+  let selectedRating = 0;
+
+  $("year").textContent = new Date().getFullYear();
+
+  function notice(id, message) {
+    const el = $(id);
+    el.textContent = message;
+    el.classList.remove("hidden");
+  }
+  function hideNotice(id) { $(id).classList.add("hidden"); }
+
+  async function login() {
+    try {
+      await signInWithRedirect(auth, provider);
+    } catch (error) {
+      notice("profileNotice", "Connexion impossible : " + error.message);
+    }
+  }
+  $("loginButton").addEventListener("click", login);
+  $("topLogin").addEventListener("click", () => {
+    if (currentUser) $("community").scrollIntoView({behavior:"smooth"});
+    else login();
+  });
+  $("logoutButton").addEventListener("click", async () => {
+    try { await signOut(auth); }
+    catch (error) { notice("profileNotice", "Déconnexion impossible : " + error.message); }
+  });
+
+  getRedirectResult(auth).catch((error) => {
+    notice("profileNotice", "Erreur Google Sign-In : " + error.message);
+  });
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    if (!user) {
+      $("profileName").textContent = "Vous n’êtes pas connecté";
+      $("profileEmail").textContent = "Connectez-vous avec Google pour continuer.";
+      $("avatar").textContent = "ZF";
+      $("avatar").innerHTML = "ZF";
+      $("loginButton").classList.remove("hidden");
+      $("logoutButton").classList.add("hidden");
+      $("topLogin").textContent = "Connexion";
+      return;
+    }
+    $("profileName").textContent = user.displayName || "Utilisateur ZANTHOR";
+    $("profileEmail").textContent = user.email || "";
+    $("loginButton").classList.add("hidden");
+    $("logoutButton").classList.remove("hidden");
+    $("topLogin").textContent = "Mon compte";
+    if (user.photoURL) $("avatar").innerHTML = `<img src="${user.photoURL}" alt="Photo de profil">`;
+    else $("avatar").textContent = (user.displayName || "ZF").slice(0,2).toUpperCase();
+
+    try {
+      await set(ref(db, `zanthorFlix/users/${user.uid}`), {
+        uid: user.uid,
+        displayName: user.displayName || "",
+        email: user.email || "",
+        photoURL: user.photoURL || "",
+        lastLogin: serverTimestamp()
+      });
+      hideNotice("profileNotice");
+    } catch (error) {
+      notice("profileNotice", "Google est connecté, mais l’enregistrement du profil a échoué. Vérifiez les règles Realtime Database : " + error.message);
+    }
+  });
+
+  document.querySelectorAll(".star").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedRating = Number(button.dataset.value);
+      document.querySelectorAll(".star").forEach((star) => {
+        star.classList.toggle("active", Number(star.dataset.value) <= selectedRating);
+      });
+    });
+  });
+
+  $("sendReview").addEventListener("click", async () => {
+    hideNotice("reviewNotice");
+    if (!currentUser) {
+      notice("reviewNotice", "Connectez-vous avec Google avant de publier un avis.");
+      return;
+    }
+    const comment = $("reviewText").value.trim();
+    if (!selectedRating) {
+      notice("reviewNotice", "Veuillez choisir une note de 1 à 5 étoiles.");
+      return;
+    }
+    if (!comment) {
+      notice("reviewNotice", "Veuillez écrire un commentaire.");
+      return;
+    }
+    try {
+      await push(ref(db, "zanthorFlix/reviews"), {
+        uid: currentUser.uid,
+        displayName: currentUser.displayName || "Utilisateur",
+        photoURL: currentUser.photoURL || "",
+        rating: selectedRating,
+        comment,
+        createdAt: serverTimestamp()
+      });
+      $("reviewText").value = "";
+      selectedRating = 0;
+      document.querySelectorAll(".star").forEach((star) => star.classList.remove("active"));
+      notice("reviewNotice", "Votre avis a été publié.");
+    } catch (error) {
+      notice("reviewNotice", "Publication refusée par Firebase. Les règles de la base doivent autoriser la lecture publique et l’écriture des avis pour les utilisateurs connectés. " + error.message);
+    }
+  });
+
+  onValue(ref(db, "zanthorFlix/reviews"), (snapshot) => {
+    const list = $("reviewList");
+    list.innerHTML = "";
+    if (!snapshot.exists()) {
+      list.innerHTML = '<div class="muted">Aucun avis pour le moment. Soyez le premier à donner votre avis.</div>';
+      return;
+    }
+    const reviews = Object.values(snapshot.val()).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0,30);
+    reviews.forEach((review) => {
+      const item = document.createElement("article");
+      item.className = "reviewItem";
+      const name = document.createElement("strong");
+      name.textContent = review.displayName || "Utilisateur";
+      const stars = document.createElement("div");
+      stars.className = "reviewStars";
+      stars.textContent = "★".repeat(Math.max(0,Math.min(5,Number(review.rating)||0))) + "☆".repeat(5-Math.max(0,Math.min(5,Number(review.rating)||0)));
+      const comment = document.createElement("p");
+      comment.textContent = review.comment || "";
+      item.append(name, stars, comment);
+      list.appendChild(item);
+    });
+  }, (error) => {
+    $("reviewList").textContent = "Les avis ne sont pas accessibles pour le moment. Vérifiez les règles Firebase.";
+  });
+
+  async function loadVersionInfo() {
+    try {
+      const response = await fetch("https://zanthor-flix-server.onrender.com/api/app-update", {cache:"no-store"});
+      if (!response.ok) throw new Error("API indisponible");
+      const data = await response.json();
+      const version = data.versionName || data.version || data.latestVersion || data.latest_version;
+      if (version) $("versionLabel").textContent = "Dernière version : " + version;
+      $("updateStatus").textContent = "● Informations de mise à jour récupérées";
+    } catch {
+      $("updateStatus").textContent = "● Téléchargement disponible — informations de version non récupérées";
+    }
+  }
+  loadVersionInfo();
+</script>
+</body>
+</html>
