@@ -1,6 +1,6 @@
 
 /* ==========================================
-   ZANTHOR FLIX ULTRA 4.3.0
+   ZANTHOR FLIX ULTRA 4.4.0
    TMDB + INTERNET ARCHIVE
    SERIES + EPISODES
    HIGHLIGHTLY NBA + FOOTBALL
@@ -731,7 +731,7 @@ app.get("/", (req, res) => {
   res.json({
     name: "ZANTHOR FLIX ULTRA",
     status: "online",
-    version: "4.3.0",
+    version: "4.4.0",
     animedoc: Boolean(process.env.ANIMEDOC_API_KEY),
     services: [
       "TMDB",
@@ -740,6 +740,7 @@ app.get("/", (req, res) => {
       "Highlightly NBA",
       "Highlightly Football",
       "Streaming Availability",
+      "Watchmode Streaming Availability",
       "AnimeDoc Anime",
       "AnimeDoc Stream Proxy",
       "PeerTube"
@@ -763,6 +764,8 @@ app.get("/", (req, res) => {
       peertubeHealth: "/api/peertube/health",
       peertubeSearch: "/api/peertube/search?q=sintel",
       peertubeDetails: "/api/peertube/details/UUID",
+      watchmodeSearch: "/api/watchmode/search?q=Breaking%20Bad",
+      watchmodeSources: "/api/watchmode/title/3173903/sources?regions=US,CA",
       appUpdate: "/api/app-update",
       appDownload: "/downloads/zanthor-flix.apk"
     }
@@ -777,12 +780,13 @@ app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
     server: "ZANTHOR FLIX ULTRA",
-    version: "4.3.0",
+    version: "4.4.0",
     tmdb: Boolean(process.env.TMDB_TOKEN),
     archive: "available",
     highlightly: Boolean(HIGHLIGHTLY_KEY),
     animedoc: Boolean(process.env.ANIMEDOC_API_KEY),
     streaming: Boolean(process.env.STREAMING_API_KEY),
+    watchmode: Boolean(process.env.WATCHMODE_API_KEY),
     peertube: "configured"
   });
 });
@@ -1405,6 +1409,124 @@ app.get("/api/watch-providers/:type/:id", async (req, res) => {
     return res.status(500).json({
       available: false,
       message: "Erreur pendant la recherche des plateformes."
+    });
+  }
+});
+
+// ==========================================
+// WATCHMODE - RECHERCHE ET DISPONIBILITE
+// ==========================================
+
+async function watchmodeFetch(path, query = {}) {
+  const apiKey = process.env.WATCHMODE_API_KEY;
+  if (!apiKey) throw new Error("WATCHMODE_API_KEY manquante sur Render.");
+
+  const url = new URL("https://api.watchmode.com/v1" + path);
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && String(value).trim() !== "") {
+      url.searchParams.set(key, String(value));
+    }
+  }
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: {
+      "X-API-Key": apiKey,
+      "Accept": "application/json",
+      "User-Agent": "ZANTHOR-FLIX-ULTRA/4.4"
+    },
+    signal: AbortSignal.timeout(30000)
+  });
+
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch { data = { message: "Réponse Watchmode non JSON." }; }
+
+  if (!response.ok) {
+    const error = new Error(data.statusMessage || data.message || `Watchmode HTTP ${response.status}`);
+    error.status = response.status;
+    error.details = data;
+    throw error;
+  }
+  return data;
+}
+
+// Recherche un titre Watchmode à partir de son nom.
+app.get("/api/watchmode/search", async (req, res) => {
+  try {
+    const query = String(req.query.q || req.query.search_value || "").trim();
+    if (!query || query.length > 120) {
+      return res.status(400).json({
+        available: false,
+        message: "Ajoutez un titre (1 à 120 caractères)."
+      });
+    }
+
+    const data = await watchmodeFetch("/search/", {
+      search_field: "name",
+      search_value: query,
+      types: "movie,tv"
+    });
+
+    return res.json({
+      available: Array.isArray(data.title_results) && data.title_results.length > 0,
+      query,
+      results: data.title_results || [],
+      source: "Watchmode"
+    });
+  } catch (error) {
+    console.error("Watchmode search error:", error.message);
+    return res.status(error.status || 500).json({
+      available: false,
+      message: error.message || "Recherche Watchmode impossible.",
+      details: error.details || undefined
+    });
+  }
+});
+
+// Renvoie les services où un film ou une série est référencé.
+// title_id accepte un ID Watchmode, IMDb (tt...) ou TMDB (movie-123 / tv-123).
+app.get("/api/watchmode/title/:id/sources", async (req, res) => {
+  try {
+    const titleId = String(req.params.id || "").trim();
+    if (!/^(\d{1,12}|tt\d{5,12}|(?:movie|tv)-\d{1,12})$/i.test(titleId)) {
+      return res.status(400).json({
+        available: false,
+        message: "Identifiant Watchmode, IMDb ou TMDB invalide."
+      });
+    }
+
+    const regions = String(req.query.regions || "").trim().toUpperCase();
+    if (regions && !/^[A-Z]{2}(,[A-Z]{2}){0,9}$/.test(regions)) {
+      return res.status(400).json({
+        available: false,
+        message: "Régions invalides. Exemple : regions=US,CA."
+      });
+    }
+
+    const data = await watchmodeFetch(
+      `/title/${encodeURIComponent(titleId)}/sources/`,
+      { regions: regions || undefined }
+    );
+    const sources = Array.isArray(data) ? data : (data.sources || data.results || []);
+
+    return res.json({
+      available: sources.length > 0,
+      titleId,
+      regions: regions || "plan_default",
+      total: sources.length,
+      sources,
+      source: "Watchmode",
+      note: "Watchmode fournit les disponibilités et les liens vers les services, pas les flux vidéo directs."
+    });
+  } catch (error) {
+    console.error("Watchmode sources error:", error.message);
+    return res.status(error.status || 500).json({
+      available: false,
+      titleId: req.params.id,
+      message: error.message || "Disponibilités Watchmode indisponibles.",
+      details: error.details || undefined
     });
   }
 });
@@ -2655,7 +2777,7 @@ app.use((error, req, res, next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
-  console.log("ZANTHOR FLIX ULTRA 4.3.0 ONLINE");
+  console.log("ZANTHOR FLIX ULTRA 4.4.0 ONLINE");
   console.log("================================");
   console.log(`Port: ${PORT}`);
 
@@ -2668,6 +2790,8 @@ app.listen(PORT, "0.0.0.0", () => {
     process.env.STREAMING_API_KEY ? "READY" : "MISSING"
   );
 
+  console.log("Watchmode:", process.env.WATCHMODE_API_KEY ? "READY" : "MISSING");
+
   console.log(
     "AnimeDoc:",
     process.env.ANIMEDOC_API_KEY ? "READY" : "MISSING"
@@ -2675,6 +2799,8 @@ app.listen(PORT, "0.0.0.0", () => {
 
   console.log("Catalogue: /api/catalog");
   console.log("Search: /api/search");
+  console.log("Watchmode Search: /api/watchmode/search?q=Breaking%20Bad");
+  console.log("Watchmode Sources: /api/watchmode/title/3173903/sources");
   console.log("Archive Search: /api/archive/search?q=film");
   console.log("Archive: /api/archive/TheGeneral");
   console.log("Movie Playback: /api/playback/movie/ID");
